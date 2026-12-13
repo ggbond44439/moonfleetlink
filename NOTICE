@@ -1,0 +1,10 @@
+MoonFleetLink
+
+This product implements the publicly documented VDA 5050 3.0.1 interface.
+The VDA 5050 specification repository is available at:
+
+https://github.com/VDA5050/VDA5050
+
+The specification repository is distributed under the MIT License. This
+project is an independent MoonBit implementation and does not copy source
+code from the specification repository or another VDA 5050 implementation.

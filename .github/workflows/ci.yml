@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> $GITHUB_PATH
+
+      - name: Update MoonBit registry
+        run: moon update
+
+      - name: Show toolchain
+        run: moon version --all
+
+      - name: Format check
+        run: moon fmt --check
+
+      - name: Check generated interfaces
+        run: |
+          moon info
+          git diff --exit-code
+
+      - name: Check all targets
+        run: moon check --target all
+
+      - name: Test all targets
+        run: moon test --target all
+
+      - name: Build
+        run: moon build
+
+      - name: Run topic routing example
+        run: moon run examples/topic_routing
+
+      - name: CLI smoke test
+        run: |
+          moon run cmd/main -- topics
+          moon run cmd/main -- topic vda5050 3 KIT 0001 order
+          moon run cmd/main -- topic-parse vda5050/v3/KIT/0001/state
+          moon run cmd/main -- header '{"headerId":1,"timestamp":"2026-12-13T01:02:03.004Z","version":"3.0.1","manufacturer":"KIT","serialNumber":"0001"}'
+
+      - name: Package and inspect contents
+        run: moon package --list

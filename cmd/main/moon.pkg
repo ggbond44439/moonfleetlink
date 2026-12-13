@@ -1,0 +1,6 @@
+import {
+  "ggbond44439/moonfleetlink" @lib,
+  "moonbitlang/core/env",
+}
+
+pkgtype(kind: "executable")

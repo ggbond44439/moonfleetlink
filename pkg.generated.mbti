@@ -1,0 +1,154 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "ggbond44439/moonfleetlink"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub const DEFAULT_INTERFACE_NAME : String = "vda5050"
+
+pub fn run_cli(Array[String]) -> CliOutput
+
+pub fn validate_manufacturer(String, limits? : ProtocolLimits) -> Result[Unit, VdaError]
+
+pub fn validate_serial_number(String, limits? : ProtocolLimits) -> Result[Unit, VdaError]
+
+pub fn validate_vda_timestamp(String) -> Result[Unit, VdaError]
+
+// Errors
+
+// Types and methods
+pub(all) struct CliOutput {
+  stdout : String
+  stderr : String
+  exit_code : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct HeaderSequence {
+  mut next_ids : Map[String, UInt32]
+}
+pub fn HeaderSequence::current(Self, TopicRoute) -> UInt32?
+pub fn HeaderSequence::new() -> Self
+pub fn HeaderSequence::next(Self, TopicRoute) -> UInt32
+pub fn HeaderSequence::reset(Self, TopicRoute) -> Unit
+pub fn HeaderSequence::tracked_topics(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) enum MessageTopic {
+  Order
+  InstantActions
+  State
+  Visualization
+  Connection
+  Factsheet
+  ZoneSet
+  Responses
+}
+pub fn MessageTopic::mandatory(Self) -> Bool
+pub fn MessageTopic::name(Self) -> String
+pub fn MessageTopic::parse(String) -> Self?
+pub fn MessageTopic::publisher(Self) -> TopicPublisher
+pub fn MessageTopic::qos(Self) -> QosLevel
+pub fn MessageTopic::schema_name(Self) -> String
+pub fn MessageTopic::subscriber(Self) -> TopicSubscriber
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ProtocolHeader {
+  header_id : UInt32
+  timestamp : String
+  version : VdaVersion
+  identity : RobotIdentity
+}
+pub fn ProtocolHeader::current(UInt32, String, RobotIdentity, limits? : ProtocolLimits) -> Result[Self, VdaError]
+pub fn ProtocolHeader::from_json(@json.Json, limits? : ProtocolLimits) -> Result[Self, VdaError]
+pub fn ProtocolHeader::new(UInt32, String, VdaVersion, RobotIdentity, limits? : ProtocolLimits) -> Result[Self, VdaError]
+pub fn ProtocolHeader::to_json(Self) -> @json.Json
+pub fn ProtocolHeader::validate_for_topic(Self, TopicRoute) -> Result[Unit, VdaError]
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ProtocolLimits {
+  max_interface_bytes : Int32
+  max_manufacturer_bytes : Int32
+  max_serial_bytes : Int32
+}
+pub fn ProtocolLimits::default() -> Self
+pub fn ProtocolLimits::new(max_interface_bytes? : Int32, max_manufacturer_bytes? : Int32, max_serial_bytes? : Int32) -> Result[Self, VdaError]
+
+#derive(Eq, @debug.Debug)
+pub(all) enum QosLevel {
+  AtMostOnce
+  AtLeastOnce
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RobotIdentity {
+  manufacturer : String
+  serial_number : String
+}
+pub fn RobotIdentity::new(String, String, limits? : ProtocolLimits) -> Result[Self, VdaError]
+pub fn RobotIdentity::to_topic_prefix(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TopicPublisher {
+  FleetControl
+  MobileRobot
+  BrokerOrMobileRobot
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TopicRoute {
+  interface_name : String
+  major_version : UInt32
+  identity : RobotIdentity
+  topic : MessageTopic
+}
+pub fn TopicRoute::from_version(VdaVersion, RobotIdentity, MessageTopic, limits? : ProtocolLimits) -> Result[Self, VdaError]
+pub fn TopicRoute::new(String, UInt32, RobotIdentity, MessageTopic, limits? : ProtocolLimits) -> Result[Self, VdaError]
+pub fn TopicRoute::parse(String, limits? : ProtocolLimits) -> Result[Self, VdaError]
+pub fn TopicRoute::to_string(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TopicSubscriber {
+  FleetControl
+  MobileRobot
+  VisualizationSystem
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum VdaError {
+  InvalidLimits(String)
+  InvalidHeaderId
+  InvalidTimestamp(String)
+  InvalidVersion(String)
+  UnsupportedVersion(VdaVersion)
+  InvalidManufacturer(String)
+  InvalidSerialNumber(String)
+  InvalidInterfaceName(String)
+  FieldTooLong(String, Int32, Int32)
+  InvalidTopic(String)
+  UnknownTopic(String)
+  MissingField(String)
+  InvalidField(String)
+  IdentityMismatch(String, String)
+  MajorVersionMismatch(UInt32, UInt32)
+}
+pub fn VdaError::message(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct VdaVersion {
+  major : UInt32
+  minor : UInt32
+  patch : UInt32
+}
+pub fn VdaVersion::current() -> Self
+pub fn VdaVersion::is_supported(Self) -> Bool
+pub fn VdaVersion::major_topic(Self) -> String
+pub fn VdaVersion::parse(String) -> Result[Self, VdaError]
+pub fn VdaVersion::to_string(Self) -> String
+
+// Type aliases
+
+// Traits

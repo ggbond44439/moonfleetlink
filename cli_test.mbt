@@ -1,0 +1,43 @@
+///|
+test "CLI validates a VDA message header" {
+  let output = @moonfleetlink.run_cli([
+    "header", "{\"headerId\":7,\"timestamp\":\"2017-04-15T11:40:03.123Z\",\"version\":\"3.0.1\",\"manufacturer\":\"KIT\",\"serialNumber\":\"0001\"}",
+  ])
+  assert_eq(output.exit_code, 0)
+  assert_eq(
+    output.stdout,
+    "header_id=7 version=3.0.1 manufacturer=KIT serial=0001 timestamp=2017-04-15T11:40:03.123Z",
+  )
+}
+
+///|
+test "CLI constructs and parses standard topics" {
+  let constructed = @moonfleetlink.run_cli([
+    "topic", "vda5050", "3", "KIT", "0001", "connection",
+  ])
+  assert_eq(constructed.exit_code, 0)
+  assert_eq(
+    constructed.stdout,
+    "vda5050/v3/KIT/0001/connection publisher=broker-or-mobile-robot subscriber=fleet-control qos=1",
+  )
+  let parsed = @moonfleetlink.run_cli([
+    "topic-parse", "vda5050/v3/KIT/0001/state",
+  ])
+  assert_eq(parsed.exit_code, 0)
+  assert_eq(
+    parsed.stdout,
+    "interface=vda5050 major=v3 manufacturer=KIT serial=0001 topic=state schema=state.schema",
+  )
+}
+
+///|
+test "CLI lists all topics and rejects malformed input" {
+  let topics = @moonfleetlink.run_cli(["topics"])
+  assert_eq(topics.exit_code, 0)
+  assert_eq(topics.stdout.split("\n").collect().length(), 8)
+  let invalid = @moonfleetlink.run_cli([
+    "topic-parse", "vda5050/v3/KIT/0001/unknown",
+  ])
+  assert_eq(invalid.exit_code, 2)
+  assert_true(invalid.stderr.contains("unknown VDA 5050 topic"))
+}

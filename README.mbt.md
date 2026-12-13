@@ -1,0 +1,140 @@
+# MoonFleetLink
+
+MoonFleetLink 是面向 MoonBit 的 VDA 5050 3.0.1 车队通信与任务状态核心。
+它为 AGV/AMR 与中央车队调度系统提供类型安全的消息、Header、MQTT Topic、
+订单与动作状态机，同时保持 sans-I/O，方便运行在 Wasm、Wasm-GC、JavaScript
+和 Native 后端。
+
+当前完成第 1 阶段：协议基础与主题路由。
+
+## 为什么需要 MoonFleetLink
+
+VDA 5050 是移动机器人与车队控制系统之间的开放接口。标准不仅定义 JSON
+字段，还约束：
+
+- `headerId` 按 Topic 独立递增；
+- 时间戳必须使用 UTC ISO 8601 毫秒格式；
+- Topic 中厂商、序列号和协议主版本必须与消息 Header 一致；
+- 八类 Topic 具有不同的发布者、订阅者、QoS 和必选状态；
+- `order`、`instantActions`、`state` 等 Topic 名称是协议语义的一部分。
+
+MoonFleetLink 把这些容易在联调和现场部署中出错的部分集中到无隐藏 I/O 的
+MoonBit API 中。
+
+## 第 1 阶段能力
+
+- VDA 5050 `Major.Minor.Patch` 版本解析和 3.x 兼容检查；
+- 严格 Protocol Header 编解码；
+- uint32 Header ID 边界校验，包括 `4294967295`；
+- 严格 `YYYY-MM-DDTHH:mm:ss.fffZ` UTC 时间戳校验；
+- 厂商与序列号 Topic 安全字符校验；
+- 8 类 VDA 5050 Topic 的构造、解析和元数据；
+- Topic 主版本、厂商、序列号与 Header 一致性检查；
+- 按 Topic 独立维护 Header ID 序列；
+- Header、Topic 与身份字段的 UTF-8 字节上限；
+- CLI、示例、26 项测试和跨后端 CI。
+
+## Topic 模型
+
+默认 Topic 格式：
+
+```text
+<interface>/v<major>/<manufacturer>/<serialNumber>/<topic>
+```
+
+例如：
+
+```text
+vda5050/v3/KIT/0001/order
+vda5050/v3/KIT/0001/state
+```
+
+| Topic | 发布者 | 订阅者 | QoS | 必选 |
+| --- | --- | --- | --- | --- |
+| `order` | 车队控制 | 移动机器人 | 0 | 是 |
+| `instantActions` | 车队控制 | 移动机器人 | 0 | 是 |
+| `state` | 移动机器人 | 车队控制 | 0 | 是 |
+| `visualization` | 移动机器人 | 可视化系统 | 0 | 否 |
+| `connection` | Broker 或移动机器人 | 车队控制 | 1 | 是 |
+| `factsheet` | 移动机器人 | 车队控制 | 0 | 是 |
+| `zoneSet` | 车队控制 | 移动机器人 | 0 | 否 |
+| `responses` | 车队控制 | 移动机器人 | 0 | 否 |
+
+## 快速开始
+
+```moonbit nocheck
+let identity = @moonfleetlink.RobotIdentity::new("KIT", "0001").unwrap()
+let route = @moonfleetlink.TopicRoute::from_version(
+  @moonfleetlink.VdaVersion::current(),
+  identity,
+  @moonfleetlink.MessageTopic::Order,
+).unwrap()
+
+assert_eq(route.to_string(), "vda5050/v3/KIT/0001/order")
+```
+
+校验消息 Header：
+
+```moonbit nocheck
+let header = @moonfleetlink.ProtocolHeader::from_json(
+  @json.parse(
+    "{\"headerId\":1,\"timestamp\":\"2026-12-13T01:02:03.004Z\",\"version\":\"3.0.1\",\"manufacturer\":\"KIT\",\"serialNumber\":\"0001\"}",
+  ),
+).unwrap()
+
+assert_eq(header.validate_for_topic(route), Ok(()))
+```
+
+Header ID 按 Topic 独立递增：
+
+```moonbit nocheck
+let sequence = @moonfleetlink.HeaderSequence::new()
+assert_eq(sequence.next(route), 0U)
+assert_eq(sequence.next(route), 1U)
+```
+
+## CLI
+
+```text
+moon run cmd/main -- topics
+moon run cmd/main -- topic vda5050 3 KIT 0001 order
+moon run cmd/main -- topic-parse vda5050/v3/KIT/0001/state
+moon run cmd/main -- header '<message-json>'
+```
+
+## 示例
+
+```text
+moon run examples/topic_routing
+```
+
+## 当前阶段边界
+
+第 1 阶段只实现协议基础。订单、动作、状态、区域集、事实表和可视化 payload
+将在后续阶段实现。
+
+MoonFleetLink 不实现 MQTT Broker、路径规划、VRP、冲突搜索或机器人运动控制。
+
+## 测试
+
+```text
+moon fmt --check
+moon info
+moon check --target all
+moon test --target wasm
+moon test --target wasm-gc
+moon test --target js
+moon build
+moon run examples/topic_routing
+moon package --list
+```
+
+更细覆盖见 [docs/coverage.md](docs/coverage.md)，阶段规划见
+[docs/roadmap.md](docs/roadmap.md)。
+
+## License
+
+Apache-2.0。
+
+实现参考公开 VDA 5050 3.0.1 规范及官方 JSON Schema，不包含其他实现源代码的
+直接复制。

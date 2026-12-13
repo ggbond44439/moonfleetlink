@@ -1,0 +1,150 @@
+///|
+pub(all) struct CliOutput {
+  stdout : String
+  stderr : String
+  exit_code : Int32
+}
+
+///|
+fn cli_ok(stdout : String) -> CliOutput {
+  { stdout, stderr: "", exit_code: 0, }
+}
+
+///|
+fn cli_error(stderr : String) -> CliOutput {
+  { stdout: "", stderr, exit_code: 2, }
+}
+
+///|
+fn usage() -> String {
+  (
+    #|moonfleetlink header <message-json>
+    #|moonfleetlink topic <interface> <major-version> <manufacturer> <serial> <topic>
+    #|moonfleetlink topic-parse <full-topic>
+    #|moonfleetlink topics
+  )
+}
+
+///|
+fn publisher_name(value : TopicPublisher) -> String {
+  match value {
+    FleetControl => "fleet-control"
+    MobileRobot => "mobile-robot"
+    BrokerOrMobileRobot => "broker-or-mobile-robot"
+  }
+}
+
+///|
+fn subscriber_name(value : TopicSubscriber) -> String {
+  match value {
+    FleetControl => "fleet-control"
+    MobileRobot => "mobile-robot"
+    VisualizationSystem => "visualization-system"
+  }
+}
+
+///|
+fn qos_name(value : QosLevel) -> String {
+  match value {
+    AtMostOnce => "0"
+    AtLeastOnce => "1"
+  }
+}
+
+///|
+fn parse_major_version(value : String) -> Result[UInt32, VdaError] {
+  if value.is_empty() {
+    return Err(InvalidTopic("major version must be greater than zero"))
+  }
+  let major = @string.parse_uint(value) catch {
+    _ => return Err(InvalidTopic("major version must be an unsigned integer"))
+  }
+  if major == 0U {
+    Err(InvalidTopic("major version must be greater than zero"))
+  } else {
+    Ok(major)
+  }
+}
+
+///|
+pub fn run_cli(args : Array[String]) -> CliOutput {
+  if args.is_empty() || args[0] == "help" || args[0] == "--help" {
+    return cli_ok(usage())
+  }
+  match args[0] {
+    "header" =>
+      if args.length() != 2 {
+        cli_error("header expects exactly one JSON message")
+      } else {
+        let value = @json.parse(args[1], max_nesting_depth=64) catch {
+          _ => return cli_error("header input is not valid JSON")
+        }
+        match ProtocolHeader::from_json(value) {
+          Ok(header) =>
+            cli_ok(
+              "header_id=\{header.header_id} version=\{header.version.to_string()} manufacturer=\{header.identity.manufacturer} serial=\{header.identity.serial_number} timestamp=\{header.timestamp}",
+            )
+          Err(error) => cli_error(error.message())
+        }
+      }
+    "topic" =>
+      if args.length() != 6 {
+        cli_error(
+          "topic expects <interface> <major-version> <manufacturer> <serial> <topic>",
+        )
+      } else {
+        let major_version = match parse_major_version(args[2]) {
+          Ok(value) => value
+          Err(error) => return cli_error(error.message())
+        }
+        let topic = match MessageTopic::parse(args[5]) {
+          Some(topic) => topic
+          None => return cli_error("unknown topic '\{args[5]}'")
+        }
+        let identity = match RobotIdentity::new(args[3], args[4]) {
+          Ok(identity) => identity
+          Err(error) => return cli_error(error.message())
+        }
+        let route = match
+          TopicRoute::new(args[1], major_version, identity, topic) {
+          Ok(route) => route
+          Err(error) => return cli_error(error.message())
+        }
+        cli_ok(
+          "\{route.to_string()} publisher=\{publisher_name(route.topic.publisher())} subscriber=\{subscriber_name(route.topic.subscriber())} qos=\{qos_name(route.topic.qos())}",
+        )
+      }
+    "topic-parse" =>
+      if args.length() != 2 {
+        cli_error("topic-parse expects one full MQTT topic")
+      } else {
+        match TopicRoute::parse(args[1]) {
+          Ok(route) =>
+            cli_ok(
+              "interface=\{route.interface_name} major=v\{route.major_version} manufacturer=\{route.identity.manufacturer} serial=\{route.identity.serial_number} topic=\{route.topic.name()} schema=\{route.topic.schema_name()}",
+            )
+          Err(error) => cli_error(error.message())
+        }
+      }
+    "topics" =>
+      if args.length() != 1 {
+        cli_error("topics does not accept arguments")
+      } else {
+        let topics = [
+          Order,
+          InstantActions,
+          State,
+          Visualization,
+          Connection,
+          Factsheet,
+          ZoneSet,
+          Responses,
+        ]
+        let lines = topics.map(fn(topic) {
+          "\{topic.name()} publisher=\{publisher_name(topic.publisher())} subscriber=\{subscriber_name(topic.subscriber())} qos=\{qos_name(topic.qos())} mandatory=\{topic.mandatory()}"
+        })
+        cli_ok(lines.join("\n"))
+      }
+    other => cli_error("unknown command '\{other}'\n\{usage()}")
+  }
+}
