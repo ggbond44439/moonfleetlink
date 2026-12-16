@@ -404,6 +404,21 @@ pub fn InstantActionsMessage::to_json(Self) -> @json.Json
 pub fn InstantActionsMessage::validate(Self) -> Result[Unit, VdaError]
 
 #derive(Eq, @debug.Debug)
+pub(all) struct IntermediatePath {
+  polyline : Array[IntermediateWaypoint]
+}
+pub fn IntermediatePath::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct IntermediateWaypoint {
+  x : Double
+  y : Double
+  theta : Double?
+  eta : String
+}
+pub fn IntermediateWaypoint::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
 pub(all) struct LoadSet {
   set_name : String
   load_type : String
@@ -613,6 +628,13 @@ pub(all) struct PhysicalParameters {
   length : Double
 }
 pub fn PhysicalParameters::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PlannedPath {
+  trajectory : Trajectory
+  traversed_nodes : Array[String]
+}
+pub fn PlannedPath::to_json(Self) -> @json.Json
 
 #derive(Eq, @debug.Debug)
 pub(all) struct PowerSupply {
@@ -888,6 +910,47 @@ pub(all) struct VdaZone {
   bidirected_limitation : BidirectedLimitation?
 }
 pub fn VdaZone::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) enum VisualizationError {
+  NoReferenceState
+  ReferenceMismatch(UInt32, UInt32)
+  IdentityMismatch(String, String)
+}
+pub fn VisualizationError::message(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct VisualizationMessage {
+  header : ProtocolHeader
+  reference_state_header_id : UInt32
+  planned_path : PlannedPath?
+  intermediate_path : IntermediatePath?
+  mobile_robot_position : RobotPosition?
+  velocity : RobotVelocity?
+}
+pub fn VisualizationMessage::from_json(@json.Json, limits? : ProtocolLimits) -> Result[Self, VdaError]
+pub fn VisualizationMessage::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct VisualizationTracker {
+  mut latest_state : RobotStateMessage?
+  mut last_visualization_header_id : UInt32?
+}
+pub fn VisualizationTracker::apply_visualization(Self, VisualizationMessage) -> Result[VisualizationView, VisualizationError]
+pub fn VisualizationTracker::last_visualization_header_id(Self) -> UInt32?
+pub fn VisualizationTracker::latest_state_header_id(Self) -> UInt32?
+pub fn VisualizationTracker::new() -> Self
+pub fn VisualizationTracker::update_state(Self, RobotStateMessage) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) struct VisualizationView {
+  state_header_id : UInt32
+  order_id : String
+  planned_path : PlannedPath?
+  intermediate_path : IntermediatePath?
+  mobile_robot_position : RobotPosition?
+  velocity : RobotVelocity?
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) struct ZoneAction {

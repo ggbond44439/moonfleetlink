@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.10.0 - 2026-12-16
+
+### Added
+
+- Typed VDA Visualization messages referencing a specific state header ID.
+- NURBS planned paths with traversed node IDs.
+- Sensor-derived intermediate polylines with orientation and monotonic ETA.
+- Position and velocity overlays with fallback to the referenced robot state.
+- `VisualizationTracker` that rejects missing, stale or cross-robot
+  visualization references.
+- `visualization` CLI audit command and shared-path example.
+
 ## 0.9.0 - 2026-12-16
 
 ### Added

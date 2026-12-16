@@ -65,6 +65,9 @@ jobs:
       - name: Run zone runtime example
         run: moon run examples/zone_runtime
 
+      - name: Run visualization shared path example
+        run: moon run examples/visualization_shared_path
+
       - name: CLI smoke test
         run: |
           moon run cmd/main -- topics

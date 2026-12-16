@@ -1,4 +1,4 @@
-# Stage 1-9 coverage
+# Stage 1-10 coverage
 
 MoonFleetLink stage 1 implements the shared VDA 5050 3.0.1 wire foundation.
 It does not yet implement order or state payload schemas.
@@ -185,8 +185,21 @@ replaces matching map/set IDs and performs deterministic point-in-polygon
 queries. Point hits produce zone metadata and all non-empty entry/during/exit
 action plans.
 
-## Out of scope for stages 1-9
+## Visualization and shared paths
 
-- Order, state, action, zone, factsheet and visualization payload models;
-- MQTT client or broker implementation;
-- path planning, fleet scheduling or robot control.
+`VisualizationMessage` references one state header ID and may carry:
+
+- a NURBS planned path with traversed node IDs;
+- a sensor-derived intermediate polyline;
+- waypoint orientation and nondecreasing UTC ETA values;
+- the latest robot pose and velocity.
+
+`VisualizationTracker` stores the latest `RobotStateMessage`. An update is
+accepted only when its reference header ID matches the latest state and both
+messages describe the same manufacturer and serial number. Position and
+velocity fall back to the referenced state when omitted from the visualization.
+
+## Deliberately out of scope
+
+- concrete MQTT client or broker implementation;
+- route planning, fleet scheduling, collision search or robot motion control.

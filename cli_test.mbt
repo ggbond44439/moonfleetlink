@@ -131,3 +131,15 @@ test "CLI audits a zone set by map and zone identifiers" {
   assert_eq(output.exit_code, 0)
   assert_eq(output.stdout, "map=map-1 zone_set=set-1 zones=1 action_zones=0")
 }
+
+///|
+test "CLI summarizes visualization path and position data" {
+  let output = @moonfleetlink.run_cli([
+    "visualization", "{\"headerId\":1,\"timestamp\":\"2026-12-16T11:00:00.000Z\",\"version\":\"3.0.1\",\"manufacturer\":\"KIT\",\"serialNumber\":\"0001\",\"referenceStateHeaderId\":13,\"plannedPath\":{\"trajectory\":{\"degree\":1,\"controlPoints\":[{\"x\":0,\"y\":0},{\"x\":2,\"y\":0}]}},\"intermediatePath\":{\"polyline\":[{\"x\":1,\"y\":0,\"eta\":\"2026-12-16T11:00:02.000Z\"}]},\"mobileRobotPosition\":{\"x\":0,\"y\":0,\"theta\":0,\"mapId\":\"map-1\",\"localized\":true}}",
+  ])
+  assert_eq(output.exit_code, 0)
+  assert_eq(
+    output.stdout,
+    "reference=13 planned_points=2 waypoints=1 positioned=true",
+  )
+}

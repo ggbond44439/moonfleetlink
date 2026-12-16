@@ -30,6 +30,7 @@ fn usage() -> String {
     #|moonfleetlink operating-modes
     #|moonfleetlink factsheet <factsheet-json>
     #|moonfleetlink zone <zone-set-json>
+    #|moonfleetlink visualization <visualization-json>
   )
 }
 
@@ -273,6 +274,30 @@ pub fn run_cli(args : Array[String]) -> CliOutput {
             cli_ok(
               "map=\{message.zone_set.map_id} zone_set=\{message.zone_set.zone_set_id} zones=\{message.zone_set.zones.length()} action_zones=\{message.zone_set.zones.filter(fn(zone) { zone.zone_type == Action }).length()}",
             )
+          Err(error) => cli_error(error.message())
+        }
+      }
+    "visualization" =>
+      if args.length() != 2 {
+        cli_error("visualization expects exactly one JSON message")
+      } else {
+        let value = @json.parse(args[1], max_nesting_depth=128) catch {
+          _ => return cli_error("visualization input is not valid JSON")
+        }
+        match VisualizationMessage::from_json(value) {
+          Ok(message) => {
+            let planned = match message.planned_path {
+              Some(path) => path.trajectory.control_points.length()
+              None => 0
+            }
+            let waypoints = match message.intermediate_path {
+              Some(path) => path.polyline.length()
+              None => 0
+            }
+            cli_ok(
+              "reference=\{message.reference_state_header_id} planned_points=\{planned} waypoints=\{waypoints} positioned=\{message.mobile_robot_position is Some(_)}",
+            )
+          }
           Err(error) => cli_error(error.message())
         }
       }

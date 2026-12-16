@@ -5,7 +5,7 @@ MoonFleetLink 是面向 MoonBit 的 VDA 5050 3.0.1 车队通信与任务状态�
 订单与动作状态机，同时保持 sans-I/O，方便运行在 Wasm、Wasm-GC、JavaScript
 和 Native 后端。
 
-当前完成第 9 阶段：协议核心、运行时状态、能力匹配与区域集。
+当前完成第 10 阶段：协议核心、运行时状态与地图可视化统一模型。
 
 ## 为什么需要 MoonFleetLink
 
@@ -130,6 +130,15 @@ MoonBit API 中。
 - 命中区域的 entry/during/exit 动作计划；
 - `zone` CLI 与 zone runtime 示例。
 
+## 第 10 阶段新增能力
+
+- `VisualizationMessage` 与 `referenceStateHeaderId`；
+- NURBS `plannedPath` 及已遍历节点列表；
+- 传感器感知的 `intermediatePath`、朝向和单调 ETA；
+- 可视化位置、速度和状态回退；
+- `VisualizationTracker` 对缺失状态、陈旧引用和跨机器人身份拒绝；
+- `visualization` CLI 和共享路径示例。
+
 ## Topic 模型
 
 默认 Topic 格式：
@@ -212,6 +221,7 @@ moon run cmd/main -- connection '<connection-state-json>'
 moon run cmd/main -- operating-modes
 moon run cmd/main -- factsheet '<factsheet-json>'
 moon run cmd/main -- zone '<zone-set-json>'
+moon run cmd/main -- visualization '<visualization-json>'
 ```
 
 ## 示例
@@ -226,12 +236,13 @@ moon run examples/robot_state
 moon run examples/connection_lifecycle
 moon run examples/factsheet_match
 moon run examples/zone_runtime
+moon run examples/visualization_shared_path
 ```
 
 ## 当前阶段边界
 
-当前已实现协议基础、订单、即时动作、动作执行、机器人状态、连接监督和
-Factsheet 能力匹配和区域集。可视化将在后续阶段实现。
+当前已实现协议基础、订单、即时动作、动作执行、机器人状态、连接监督、
+Factsheet 能力匹配、区域集和可视化共享路径。
 
 MoonFleetLink 不实现 MQTT Broker、路径规划、VRP、冲突搜索或机器人运动控制。
 
@@ -254,6 +265,7 @@ moon run examples/robot_state
 moon run examples/connection_lifecycle
 moon run examples/factsheet_match
 moon run examples/zone_runtime
+moon run examples/visualization_shared_path
 moon package --list
 ```
 
