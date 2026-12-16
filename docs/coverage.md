@@ -1,4 +1,4 @@
-# Stage 1-14 coverage
+# Stage 1-15 coverage
 
 MoonFleetLink stage 1 implements the shared VDA 5050 3.0.1 wire foundation.
 It does not yet implement order or state payload schemas.
@@ -267,10 +267,29 @@ visualization, factsheet and fleet aggregates. Replaying the same journal
 twice produces equal snapshots, and `SessionSnapshot::diff` reports changed
 fields with their before/after values.
 
+## Conformance auditing and protocol coverage
+
+`audit_protocol_message` accepts any of the eight VDA 5050 topics, applies the
+topic-specific schema and semantic validators, serializes canonical wire JSON,
+parses it again and compares the reconstructed typed message. The returned
+audit contains the schema, direction, publisher, subscriber, QoS, mandatory
+flag, header identity and canonical payload.
+
+`protocol_coverage()` publishes a machine-readable matrix covering all eight
+topics and their required fields. The CLI exposes this matrix through:
+
+- `audit <topic> <json>` for success/failure conformance checks;
+- `canonical <topic> <json>` for vendor payload normalization;
+- `coverage` for the complete eight-topic matrix;
+- `integration <manufacturer> <serial>` for generated MQTT routes, ownership,
+  QoS and schemas used during vendor onboarding.
+
 ## Deliberately out of scope
 
 - concrete MQTT client or broker implementation;
 - message serialization transport or clock scheduling;
 - MQTT broker-side persistence or long-term time-series storage;
 - wall-clock-based background replay scheduling;
+- network-level vendor test harnesses; integration output prepares routes and
+  conformance checks but does not open broker connections;
 - route planning, fleet scheduling, collision search or robot motion control.

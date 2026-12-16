@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.15.0 - 2026-12-16
+
+### Added
+
+- Unified conformance audit that parses, validates, canonicalizes and
+  round-trips all eight VDA 5050 message types.
+- Public protocol coverage matrix with direction, publisher, subscriber, QoS,
+  mandatory status, required fields and validation status.
+- Canonical JSON export for vendor interoperability checks.
+- `audit`, `canonical`, `coverage` and `integration` CLI commands.
+- Conformance audit example and full eight-topic round-trip tests.
+
 ## 0.14.0 - 2026-12-16
 
 ### Added

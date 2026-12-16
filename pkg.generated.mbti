@@ -9,6 +9,12 @@ import {
 // Values
 pub const DEFAULT_INTERFACE_NAME : String = "vda5050"
 
+pub fn audit_protocol_message(MessageTopic, @json.Json, limits? : ProtocolLimits) -> Result[ConformanceAudit, VdaError]
+
+pub fn canonicalize_protocol_message(MessageTopic, @json.Json, limits? : ProtocolLimits) -> Result[String, VdaError]
+
+pub fn protocol_coverage() -> Array[ProtocolCoverageRow]
+
 pub fn run_cli(Array[String]) -> CliOutput
 
 pub fn validate_manufacturer(String, limits? : ProtocolLimits) -> Result[Unit, VdaError]
@@ -174,6 +180,25 @@ pub(all) struct CliOutput {
   stderr : String
   exit_code : Int32
 }
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ConformanceAudit {
+  topic : MessageTopic
+  schema_name : String
+  direction : JournalDirection
+  publisher : String
+  subscriber : String
+  qos : String
+  mandatory : Bool
+  header_id : UInt32
+  timestamp : String
+  manufacturer : String
+  serial_number : String
+  canonical_json : String
+  round_trip_equal : Bool
+}
+pub fn ConformanceAudit::summary_line(Self) -> String
+pub fn ConformanceAudit::to_json(Self) -> @json.Json
 
 #derive(Eq, @debug.Debug)
 pub(all) enum ConnectionAction {
@@ -785,6 +810,22 @@ pub(all) struct PowerSupply {
   range : UInt32?
 }
 pub fn PowerSupply::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ProtocolCoverageRow {
+  topic : MessageTopic
+  schema_name : String
+  direction : JournalDirection
+  publisher : String
+  subscriber : String
+  qos : String
+  mandatory : Bool
+  required_fields : Array[String]
+  supported : Bool
+  round_trip_tested : Bool
+}
+pub fn ProtocolCoverageRow::summary_line(Self) -> String
+pub fn ProtocolCoverageRow::to_json(Self) -> @json.Json
 
 #derive(Eq, @debug.Debug)
 pub(all) struct ProtocolFeatures {

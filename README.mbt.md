@@ -5,8 +5,8 @@ MoonFleetLink 是面向 MoonBit 的 VDA 5050 3.0.1 车队通信与任务状态�
 订单与动作状态机，同时保持 sans-I/O，方便运行在 Wasm、Wasm-GC、JavaScript
 和 Native 后端。
 
-当前完成第 14 阶段：协议核心、运行时状态、地图可视化、请求授权、统一
-sans-I/O 运行时、多机器人状态影子监控和确定性会话回放。
+当前完成第 15 阶段：协议核心、运行时状态、地图可视化、请求授权、统一
+sans-I/O 运行时、多机器人状态影子监控、确定性会话回放和协议一致性审计。
 
 ## 为什么需要 MoonFleetLink
 
@@ -181,6 +181,15 @@ MoonBit API 中。
 - 快照差异报告，定位协议状态与车队聚合变化；
 - `VdaRuntime::set_factsheet` 和 `session_replay` 示例。
 
+## 第 15 阶段新增能力
+
+- 统一 `audit_protocol_message`：解析、校验、规范化并往返比较八类消息；
+- `protocol_coverage()` 覆盖矩阵：方向、发布者、订阅者、QoS、必选性、必填字段；
+- `canonicalize_protocol_message` 输出紧凑 Canonical JSON 供联调比对；
+- CLI 新增 `audit`、`canonical`、`coverage`、`integration`；
+- `integration <manufacturer> <serial>` 一次生成八类 Topic 联调清单；
+- 八类消息全量一致性测试和 `conformance_audit` 示例。
+
 ## Topic 模型
 
 默认 Topic 格式：
@@ -265,6 +274,10 @@ moon run cmd/main -- factsheet '<factsheet-json>'
 moon run cmd/main -- zone '<zone-set-json>'
 moon run cmd/main -- visualization '<visualization-json>'
 moon run cmd/main -- responses '<responses-json>'
+moon run cmd/main -- audit order '<order-message-json>'
+moon run cmd/main -- canonical state '<robot-state-json>'
+moon run cmd/main -- coverage
+moon run cmd/main -- integration KIT 0001
 ```
 
 ## 示例
@@ -284,13 +297,14 @@ moon run examples/request_response
 moon run examples/runtime_plan
 moon run examples/fleet_monitor
 moon run examples/session_replay
+moon run examples/conformance_audit
 ```
 
 ## 当前阶段边界
 
 当前已实现协议基础、订单、即时动作、动作执行、机器人状态、连接监督、
 Factsheet 能力匹配、区域集、可视化共享路径、请求授权机制、统一
-sans-I/O 运行时、多机器人车队监控和确定性会话回放。
+sans-I/O 运行时、多机器人车队监控、确定性会话回放和协议一致性审计。
 
 MoonFleetLink 不实现 MQTT Broker、路径规划、VRP、冲突搜索或机器人运动控制。
 
@@ -318,6 +332,7 @@ moon run examples/request_response
 moon run examples/runtime_plan
 moon run examples/fleet_monitor
 moon run examples/session_replay
+moon run examples/conformance_audit
 moon package --list
 ```
 

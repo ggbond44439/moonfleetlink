@@ -32,6 +32,10 @@ fn usage() -> String {
     #|moonfleetlink zone <zone-set-json>
     #|moonfleetlink visualization <visualization-json>
     #|moonfleetlink responses <responses-json>
+    #|moonfleetlink audit <topic> <message-json>
+    #|moonfleetlink canonical <topic> <message-json>
+    #|moonfleetlink coverage
+    #|moonfleetlink integration <manufacturer> <serial>
   )
 }
 
@@ -318,6 +322,63 @@ pub fn run_cli(args : Array[String]) -> CliOutput {
           }
           Err(error) => cli_error(error.message())
         }
+      }
+    "audit" =>
+      if args.length() != 3 {
+        cli_error("audit expects <topic> and one JSON message")
+      } else {
+        let topic = match MessageTopic::parse(args[1]) {
+          Some(topic) => topic
+          None => return cli_error("unknown VDA 5050 topic '\{args[1]}'")
+        }
+        let value = @json.parse(args[2], max_nesting_depth=256) catch {
+          _ => return cli_error("audit input is not valid JSON")
+        }
+        match audit_protocol_message(topic, value) {
+          Ok(report) => cli_ok(report.summary_line())
+          Err(error) => cli_error(error.message())
+        }
+      }
+    "canonical" =>
+      if args.length() != 3 {
+        cli_error("canonical expects <topic> and one JSON message")
+      } else {
+        let topic = match MessageTopic::parse(args[1]) {
+          Some(topic) => topic
+          None => return cli_error("unknown VDA 5050 topic '\{args[1]}'")
+        }
+        let value = @json.parse(args[2], max_nesting_depth=256) catch {
+          _ => return cli_error("canonical input is not valid JSON")
+        }
+        match canonicalize_protocol_message(topic, value) {
+          Ok(text) => cli_ok(text)
+          Err(error) => cli_error(error.message())
+        }
+      }
+    "coverage" =>
+      if args.length() != 1 {
+        cli_error("coverage does not accept arguments")
+      } else {
+        let rows = protocol_coverage()
+        cli_ok(rows.map(fn(row) { row.summary_line() }).join("\n"))
+      }
+    "integration" =>
+      if args.length() != 3 {
+        cli_error("integration expects <manufacturer> <serial>")
+      } else {
+        let identity = match RobotIdentity::new(args[1], args[2]) {
+          Ok(identity) => identity
+          Err(error) => return cli_error(error.message())
+        }
+        let version = VdaVersion::current()
+        let rows = protocol_coverage()
+        let lines = rows.map(fn(row) {
+          let route = TopicRoute::from_version(version, identity, row.topic).unwrap()
+          "topic=\{row.topic.name()} route=\{route.to_string()} direction=\{row.direction.name()} publisher=\{row.publisher} subscriber=\{row.subscriber} qos=\{row.qos} mandatory=\{row.mandatory} schema=\{row.schema_name}"
+        })
+        cli_ok(
+          "manufacturer=\{identity.manufacturer} serial=\{identity.serial_number} version=\{version.to_string()} topics=\{rows.length()}\n\{lines.join("\n")}",
+        )
       }
     other => cli_error("unknown command '\{other}'\n\{usage()}")
   }
