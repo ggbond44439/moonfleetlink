@@ -5,7 +5,7 @@ MoonFleetLink 是面向 MoonBit 的 VDA 5050 3.0.1 车队通信与任务状态�
 订单与动作状态机，同时保持 sans-I/O，方便运行在 Wasm、Wasm-GC、JavaScript
 和 Native 后端。
 
-当前完成第 5 阶段：协议基础、订单、即时动作与动作执行状态机。
+当前完成第 6 阶段：协议基础、订单、动作与机器人状态遥测。
 
 ## 为什么需要 MoonFleetLink
 
@@ -79,6 +79,18 @@ MoonBit API 中。
 - `retriable` 标记与失败诊断码保留；
 - 订单取消时的动作批量失败和终态清理；
 - `blocking-types` CLI 参考命令和 action runtime 示例。
+
+## 第 6 阶段新增能力
+
+- `RobotStateMessage` 类型化 JSON 编解码；
+- 节点/边行进状态、位置、速度、负载和距离；
+- 电量、电压、电流、健康度、充电状态和续航；
+- 订单动作状态与即时动作状态；
+- 错误等级、错误引用、描述和提示；
+- 急停、保护区域触发与安全停机检查；
+- `driving` 与暂停/急停/保护区域冲突的 fail-closed 校验；
+- 定位评分、朝向、电池范围和动作 ID 唯一性检查；
+- `state` CLI 审计命令和 robot state 示例。
 
 ## Topic 模型
 
@@ -157,6 +169,7 @@ moon run cmd/main -- header '<message-json>'
 moon run cmd/main -- order '<order-message-json>'
 moon run cmd/main -- instant '<instant-actions-json>'
 moon run cmd/main -- blocking-types
+moon run cmd/main -- state '<robot-state-json>'
 ```
 
 ## 示例
@@ -167,12 +180,13 @@ moon run examples/order_graph
 moon run examples/order_lifecycle
 moon run examples/instant_actions
 moon run examples/action_runtime
+moon run examples/robot_state
 ```
 
 ## 当前阶段边界
 
-当前已实现协议基础、订单、即时动作和动作执行状态机。机器人状态、连接监督、
-事实表、区域集和可视化将在后续阶段实现。
+当前已实现协议基础、订单、即时动作、动作执行和机器人状态。连接监督、事实表、
+区域集和可视化将在后续阶段实现。
 
 MoonFleetLink 不实现 MQTT Broker、路径规划、VRP、冲突搜索或机器人运动控制。
 
@@ -191,6 +205,7 @@ moon run examples/order_graph
 moon run examples/order_lifecycle
 moon run examples/instant_actions
 moon run examples/action_runtime
+moon run examples/robot_state
 moon package --list
 ```
 

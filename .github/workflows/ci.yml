@@ -53,6 +53,9 @@ jobs:
       - name: Run action runtime example
         run: moon run examples/action_runtime
 
+      - name: Run robot state example
+        run: moon run examples/robot_state
+
       - name: CLI smoke test
         run: |
           moon run cmd/main -- topics

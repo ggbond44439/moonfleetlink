@@ -27,6 +27,20 @@ pub fn ActionStatus::is_terminal(self : ActionStatus) -> Bool {
 }
 
 ///|
+pub fn ActionStatus::parse(value : String) -> ActionStatus? {
+  match value {
+    "WAITING" => Some(Waiting)
+    "INITIALIZING" => Some(Initializing)
+    "RUNNING" => Some(Running)
+    "PAUSED" => Some(Paused)
+    "FINISHED" => Some(Finished)
+    "FAILED" => Some(Failed)
+    "RETRIABLE" => Some(Retriable)
+    _ => None
+  }
+}
+
+///|
 #derive(Eq, @debug.Debug)
 pub(all) struct ActionExecution {
   action : VdaAction

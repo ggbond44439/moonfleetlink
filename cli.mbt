@@ -25,6 +25,7 @@ fn usage() -> String {
     #|moonfleetlink order <order-message-json>
     #|moonfleetlink instant <instant-actions-message-json>
     #|moonfleetlink blocking-types
+    #|moonfleetlink state <robot-state-json>
   )
 }
 
@@ -194,6 +195,21 @@ pub fn run_cli(args : Array[String]) -> CliOutput {
         cli_ok(
           "NONE driving=true parallel=true\nSINGLE driving=true parallel=false\nSOFT driving=false parallel=true\nHARD driving=false parallel=false",
         )
+      }
+    "state" =>
+      if args.length() != 2 {
+        cli_error("state expects exactly one JSON message")
+      } else {
+        let value = @json.parse(args[1], max_nesting_depth=128) catch {
+          _ => return cli_error("state input is not valid JSON")
+        }
+        match RobotStateMessage::from_json(value) {
+          Ok(state) =>
+            cli_ok(
+              "order=\{state.order_id} update=\{state.order_update_id} driving=\{state.driving} mode=\{state.operating_mode} battery=\{state.power_supply.state_of_charge} errors=\{state.errors.length()} action_states=\{state.action_states.length()}",
+            )
+          Err(error) => cli_error(error.message())
+        }
       }
     other => cli_error("unknown command '\{other}'\n\{usage()}")
   }

@@ -74,6 +74,16 @@ pub(all) enum ActionRuntimeError {
 pub fn ActionRuntimeError::message(Self) -> String
 
 #derive(Eq, @debug.Debug)
+pub(all) struct ActionState {
+  action_id : String
+  action_type : String?
+  action_descriptor : String?
+  status : ActionStatus
+  result : String?
+}
+pub fn ActionState::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
 pub(all) enum ActionStatus {
   Waiting
   Initializing
@@ -85,6 +95,7 @@ pub(all) enum ActionStatus {
 }
 pub fn ActionStatus::is_active(Self) -> Bool
 pub fn ActionStatus::is_terminal(Self) -> Bool
+pub fn ActionStatus::parse(String) -> Self?
 
 #derive(Eq, @debug.Debug)
 pub(all) struct AllowedDeviationXY {
@@ -143,6 +154,38 @@ pub(all) enum EdgeOrientationType {
   Global
   Tangential
 }
+
+#derive(Eq, @debug.Debug)
+pub(all) struct EdgeTraversalState {
+  edge_id : String
+  sequence_id : UInt32
+  edge_descriptor : String?
+  released : Bool
+  trajectory : Trajectory?
+}
+pub fn EdgeTraversalState::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) enum EmergencyStop {
+  NoStop
+  Manual
+  Remote
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ErrorLevel {
+  Warning
+  Urgent
+  Critical
+  Fatal
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ErrorReference {
+  key : String
+  value : String
+}
+pub fn ErrorReference::to_json(Self) -> @json.Json
 
 #derive(Eq, @debug.Debug)
 pub(all) struct HeaderSequence {
@@ -227,6 +270,16 @@ pub(all) struct NodePosition {
 }
 pub fn NodePosition::from_json(@json.Json) -> Result[Self, VdaError]
 pub fn NodePosition::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct NodeTraversalState {
+  node_id : String
+  sequence_id : UInt32
+  node_descriptor : String?
+  released : Bool
+  position : NodePosition?
+}
+pub fn NodeTraversalState::to_json(Self) -> @json.Json
 
 #derive(Eq, @debug.Debug)
 pub(all) struct OrderAcceptance {
@@ -324,6 +377,17 @@ pub fn OrderNode::from_json(@json.Json) -> Result[Self, VdaError]
 pub fn OrderNode::to_json(Self) -> @json.Json
 
 #derive(Eq, @debug.Debug)
+pub(all) struct PowerSupply {
+  state_of_charge : Double
+  battery_voltage : Double?
+  battery_current : Double?
+  battery_health : UInt32?
+  charging : Bool
+  range : UInt32?
+}
+pub fn PowerSupply::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
 pub(all) struct ProtocolHeader {
   header_id : UInt32
   timestamp : String
@@ -352,12 +416,87 @@ pub(all) enum QosLevel {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) struct RobotError {
+  error_type : String
+  level : ErrorLevel
+  description : String?
+  hint : String?
+  references : Array[ErrorReference]
+}
+pub fn RobotError::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
 pub(all) struct RobotIdentity {
   manufacturer : String
   serial_number : String
 }
 pub fn RobotIdentity::new(String, String, limits? : ProtocolLimits) -> Result[Self, VdaError]
 pub fn RobotIdentity::to_topic_prefix(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RobotLoad {
+  load_id : String
+  load_type : String?
+  load_position : String?
+  weight : Double?
+}
+pub fn RobotLoad::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RobotPosition {
+  x : Double
+  y : Double
+  theta : Double
+  map_id : String
+  localized : Bool
+  localization_score : Double?
+  deviation_range : Double?
+}
+pub fn RobotPosition::from_json(@json.Json) -> Result[Self, VdaError]
+pub fn RobotPosition::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RobotStateMessage {
+  header : ProtocolHeader
+  order_id : String
+  order_update_id : UInt32
+  last_node_id : String
+  last_node_sequence_id : UInt32
+  node_states : Array[NodeTraversalState]
+  edge_states : Array[EdgeTraversalState]
+  driving : Bool
+  paused : Bool
+  new_base_request : Bool
+  mobile_robot_position : RobotPosition?
+  velocity : RobotVelocity?
+  loads : Array[RobotLoad]
+  distance_since_last_node : Double?
+  action_states : Array[ActionState]
+  instant_action_states : Array[ActionState]
+  power_supply : PowerSupply
+  operating_mode : String
+  errors : Array[RobotError]
+  safety_state : SafetyState
+}
+pub fn RobotStateMessage::from_json(@json.Json, limits? : ProtocolLimits) -> Result[Self, VdaError]
+pub fn RobotStateMessage::new(ProtocolHeader, String, UInt32, String, UInt32, Array[NodeTraversalState], Array[EdgeTraversalState], Bool, Bool, Bool, RobotPosition?, RobotVelocity?, Array[RobotLoad], Double?, Array[ActionState], Array[ActionState], PowerSupply, String, Array[RobotError], SafetyState) -> Result[Self, VdaError]
+pub fn RobotStateMessage::to_json(Self) -> @json.Json
+pub fn RobotStateMessage::validate(Self) -> Result[Unit, VdaError]
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RobotVelocity {
+  vx : Double?
+  vy : Double?
+  omega : Double?
+}
+pub fn RobotVelocity::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SafetyState {
+  active_emergency_stop : EmergencyStop
+  field_violation : Bool
+}
+pub fn SafetyState::to_json(Self) -> @json.Json
 
 #derive(Eq, @debug.Debug)
 pub(all) enum TopicPublisher {

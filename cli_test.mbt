@@ -80,3 +80,20 @@ test "CLI documents the four VDA action blocking policies" {
   assert_eq(output.stdout.split("\n").collect().length(), 4)
   assert_true(output.stdout.contains("HARD driving=false parallel=false"))
 }
+
+///|
+test "CLI audits robot state telemetry" {
+  let output = @moonfleetlink.run_cli([
+    "state", "{\"headerId\":12,\"timestamp\":\"2026-12-16T06:00:00.000Z\",\"version\":\"3.0.1\",\"manufacturer\":\"KIT\",\"serialNumber\":\"0001\",\"orderId\":\"order-1\",\"orderUpdateId\":0,\"lastNodeId\":\"n0\",\"lastNodeSequenceId\":0,\"nodeStates\":[],\"edgeStates\":[],\"driving\":false,\"paused\":false,\"actionStates\":[{\"actionId\":\"a1\",\"actionStatus\":\"FINISHED\"}],\"instantActionStates\":[],\"powerSupply\":{\"stateOfCharge\":76.5,\"charging\":false},\"operatingMode\":\"AUTOMATIC\",\"errors\":[],\"safetyState\":{\"activeEmergencyStop\":\"NONE\",\"fieldViolation\":false}}",
+  ])
+  assert_eq(output.exit_code, 0)
+  assert_eq(
+    output.stdout,
+    "order=order-1 update=0 driving=false mode=AUTOMATIC battery=76.5 errors=0 action_states=1",
+  )
+  let invalid = @moonfleetlink.run_cli([
+    "state", "{\"headerId\":12,\"timestamp\":\"2026-12-16T06:00:00.000Z\",\"version\":\"3.0.1\",\"manufacturer\":\"KIT\",\"serialNumber\":\"0001\",\"orderId\":\"order-1\",\"orderUpdateId\":0,\"lastNodeId\":\"\",\"lastNodeSequenceId\":0,\"nodeStates\":[],\"edgeStates\":[],\"driving\":true,\"paused\":true,\"actionStates\":[],\"instantActionStates\":[],\"powerSupply\":{\"stateOfCharge\":50,\"charging\":false},\"operatingMode\":\"AUTOMATIC\",\"errors\":[],\"safetyState\":{\"activeEmergencyStop\":\"NONE\",\"fieldViolation\":false}}",
+  ])
+  assert_eq(invalid.exit_code, 2)
+  assert_true(invalid.stderr.contains("invalid value for field 'driving'"))
+}

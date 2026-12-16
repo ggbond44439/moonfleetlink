@@ -1,4 +1,4 @@
-# Stage 1-5 coverage
+# Stage 1-6 coverage
 
 MoonFleetLink stage 1 implements the shared VDA 5050 3.0.1 wire foundation.
 It does not yet implement order or state payload schemas.
@@ -113,7 +113,26 @@ The runtime tracks `Waiting`, `Initializing`, `Running`, `Paused`, `Finished`,
 Actions marked `retriable` may enter `Retriable` and be retried or skipped.
 Cancellation moves all unfinished work to `Failed` with the `CANCELLED` code.
 
-## Out of scope for stages 1-5
+## Robot state
+
+`RobotStateMessage` captures the required VDA state fields plus optional
+position, velocity, loads and distance since the previous node. The message
+includes:
+
+- order and update identifiers;
+- remaining node and edge traversal states;
+- driving, paused and new-base-request flags;
+- vehicle position and localization confidence;
+- velocity, loads and battery/power-supply telemetry;
+- order and instant action states;
+- operating mode, errors and safety state.
+
+The validator rejects non-contiguous traversal sequences, released items after
+the horizon, duplicate action-state IDs and invalid status/error enumerations.
+`driving = true` is rejected while paused, during manual or remote emergency
+stop, or while the protective field is violated.
+
+## Out of scope for stages 1-6
 
 - Order, state, action, zone, factsheet and visualization payload models;
 - MQTT client or broker implementation;

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.0 - 2026-12-16
+
+### Added
+
+- Typed VDA 5050 Robot State messages for order progress, traversal arrays,
+  motion, position, velocity, loads, action states and instant-action states.
+- Power-supply, operating-mode, error-reference and safety-state models.
+- Validation for alternating node/edge traversal sequences and base/horizon
+  ordering.
+- Driving interlocks for pause, emergency stop and protective-field violation.
+- Bounded localization score, orientation, battery charge/health and load
+  values.
+- `state` CLI audit command and runnable robot state example.
+
 ## 0.5.0 - 2026-12-16
 
 ### Added
