@@ -97,3 +97,16 @@ test "CLI audits robot state telemetry" {
   assert_eq(invalid.exit_code, 2)
   assert_true(invalid.stderr.contains("invalid value for field 'driving'"))
 }
+
+///|
+test "CLI audits connection states and lists operating modes" {
+  let connection = @moonfleetlink.run_cli([
+    "connection", "{\"headerId\":3,\"timestamp\":\"2026-12-16T08:00:00.000Z\",\"version\":\"3.0.1\",\"manufacturer\":\"KIT\",\"serialNumber\":\"0001\",\"connectionState\":\"ONLINE\"}",
+  ])
+  assert_eq(connection.exit_code, 0)
+  assert_eq(connection.stdout, "connection_state=ONLINE")
+  let modes = @moonfleetlink.run_cli(["operating-modes"])
+  assert_eq(modes.stdout.split("\n").collect().length(), 7)
+  assert_true(modes.stdout.contains("AUTOMATIC accepts_orders=true"))
+  assert_true(modes.stdout.contains("MANUAL accepts_orders=false"))
+}

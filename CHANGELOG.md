@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.0 - 2026-12-16
+
+### Added
+
+- Typed VDA 5050 Connection state messages for ONLINE, OFFLINE, HIBERNATING and
+  CONNECTION_BROKEN.
+- Deterministic connection supervisor with MQTT last-will configuration,
+  exponential reconnect backoff and graceful disconnect.
+- Hibernation state that pauses state-message publication until wake-up.
+- Fail-closed shutdown rule requiring wake before shutdown.
+- Complete seven-value OperatingMode model and order-acceptance predicate.
+- Connection and operating-mode CLI utilities plus connection example.
+
 ## 0.6.0 - 2026-12-16
 
 ### Added

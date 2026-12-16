@@ -56,6 +56,9 @@ jobs:
       - name: Run robot state example
         run: moon run examples/robot_state
 
+      - name: Run connection lifecycle example
+        run: moon run examples/connection_lifecycle
+
       - name: CLI smoke test
         run: |
           moon run cmd/main -- topics

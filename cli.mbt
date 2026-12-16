@@ -26,6 +26,8 @@ fn usage() -> String {
     #|moonfleetlink instant <instant-actions-message-json>
     #|moonfleetlink blocking-types
     #|moonfleetlink state <robot-state-json>
+    #|moonfleetlink connection <connection-state-json>
+    #|moonfleetlink operating-modes
   )
 }
 
@@ -210,6 +212,37 @@ pub fn run_cli(args : Array[String]) -> CliOutput {
             )
           Err(error) => cli_error(error.message())
         }
+      }
+    "connection" =>
+      if args.length() != 2 {
+        cli_error("connection expects exactly one JSON message")
+      } else {
+        let value = @json.parse(args[1], max_nesting_depth=64) catch {
+          _ => return cli_error("connection input is not valid JSON")
+        }
+        match ConnectionStateMessage::from_json(value) {
+          Ok(message) =>
+            cli_ok("connection_state=\{connection_state_name(message.state)}")
+          Err(error) => cli_error(error.message())
+        }
+      }
+    "operating-modes" =>
+      if args.length() != 1 {
+        cli_error("operating-modes does not accept arguments")
+      } else {
+        let modes = [
+          Startup,
+          Automatic,
+          Semiautomatic,
+          Intervened,
+          Manual,
+          Service,
+          TeachIn,
+        ]
+        let lines = modes.map(fn(mode) {
+          "\{mode.name()} accepts_orders=\{mode.accepts_orders()}"
+        })
+        cli_ok(lines.join("\n"))
       }
     other => cli_error("unknown command '\{other}'\n\{usage()}")
   }

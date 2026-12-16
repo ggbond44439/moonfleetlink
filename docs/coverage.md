@@ -1,4 +1,4 @@
-# Stage 1-6 coverage
+# Stage 1-7 coverage
 
 MoonFleetLink stage 1 implements the shared VDA 5050 3.0.1 wire foundation.
 It does not yet implement order or state payload schemas.
@@ -132,7 +132,23 @@ the horizon, duplicate action-state IDs and invalid status/error enumerations.
 `driving = true` is rejected while paused, during manual or remote emergency
 stop, or while the protective field is violated.
 
-## Out of scope for stages 1-6
+## Connection supervision
+
+`ConnectionStateMessage` encodes the retained VDA connection states. The
+supervisor translates application/network events into actions:
+
+- configure the broker last will before connecting;
+- publish retained `ONLINE` after connection or wake-up;
+- observe `CONNECTION_BROKEN` and schedule bounded exponential reconnect;
+- publish retained `OFFLINE` for graceful disconnect or shutdown;
+- publish `HIBERNATING` and pause state output;
+- resume state output only after `ONLINE` is visible again.
+
+Shutdown from `HIBERNATING` is rejected until the robot wakes. Operating modes
+are restricted to the seven VDA values. `AUTOMATIC` and `SEMIAUTOMATIC` are the
+only modes marked as accepting fleet orders.
+
+## Out of scope for stages 1-7
 
 - Order, state, action, zone, factsheet and visualization payload models;
 - MQTT client or broker implementation;

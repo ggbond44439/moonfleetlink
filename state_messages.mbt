@@ -588,6 +588,10 @@ fn validate_robot_state(state : RobotStateMessage) -> Unit raise VdaFailure {
   if state.operating_mode.is_empty() {
     refuse(InvalidField("operatingMode"))
   }
+  match OperatingMode::parse(state.operating_mode) {
+    Some(_) => ()
+    None => refuse(InvalidField("operatingMode"))
+  }
   if state.driving &&
     (
       state.paused ||
@@ -669,7 +673,13 @@ fn parse_robot_state(
     action_states,
     instant_action_states,
     power_supply: parse_power_supply(model_field(value, "powerSupply")),
-    operating_mode: model_required_nonempty_string(value, "operatingMode"),
+    operating_mode: {
+      let mode = model_required_nonempty_string(value, "operatingMode")
+      match OperatingMode::parse(mode) {
+        Some(_) => mode
+        None => refuse(InvalidField("operatingMode"))
+      }
+    },
     errors,
     safety_state: parse_safety_state(model_field(value, "safetyState")),
   }

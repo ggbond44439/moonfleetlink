@@ -120,6 +120,75 @@ pub(all) struct CliOutput {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) enum ConnectionAction {
+  ConfigureLastWill
+  StartConnect
+  PublishRetained(VdaConnectionState)
+  PauseStateMessages
+  ResumeStateMessages
+  CancelReconnect
+  CloseConnection
+  ObserveConnectionBroken
+  ScheduleReconnect(Int64, Int32)
+  RejectedEvent(String, ConnectionSupervisorState)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ConnectionEvent {
+  Connect
+  Connected
+  ConnectFailed(String)
+  BrokerLost(String)
+  ReconnectTimerElapsed
+  Disconnect
+  EnterHibernation
+  WakeFromHibernation
+  Shutdown
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ConnectionRetryPolicy {
+  base_delay_ms : Int64
+  max_delay_ms : Int64
+  max_attempts : Int32
+}
+pub fn ConnectionRetryPolicy::delay_for_attempt(Self, Int32) -> Int64
+pub fn ConnectionRetryPolicy::new(Int64, Int64, max_attempts? : Int32) -> Result[Self, VdaError]
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ConnectionStateMessage {
+  header : ProtocolHeader
+  state : VdaConnectionState
+}
+pub fn ConnectionStateMessage::from_json(@json.Json, limits? : ProtocolLimits) -> Result[Self, VdaError]
+pub fn ConnectionStateMessage::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ConnectionSupervisor {
+  policy : ConnectionRetryPolicy
+  mut state : ConnectionSupervisorState
+  mut reconnect_attempt : Int32
+  mut last_error : String?
+}
+pub fn ConnectionSupervisor::handle(Self, ConnectionEvent) -> Array[ConnectionAction]
+pub fn ConnectionSupervisor::last_error(Self) -> String?
+pub fn ConnectionSupervisor::new(ConnectionRetryPolicy) -> Self
+pub fn ConnectionSupervisor::reconnect_attempt(Self) -> Int32
+pub fn ConnectionSupervisor::state(Self) -> ConnectionSupervisorState
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ConnectionSupervisorState {
+  Initial
+  Connecting
+  Online
+  Reconnecting
+  Offline
+  Hibernating
+  Broken
+  Closed
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) struct ControlPoint {
   x : Double
   y : Double
@@ -280,6 +349,20 @@ pub(all) struct NodeTraversalState {
   position : NodePosition?
 }
 pub fn NodeTraversalState::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) enum OperatingMode {
+  Startup
+  Automatic
+  Semiautomatic
+  Intervened
+  Manual
+  Service
+  TeachIn
+}
+pub fn OperatingMode::accepts_orders(Self) -> Bool
+pub fn OperatingMode::name(Self) -> String
+pub fn OperatingMode::parse(String) -> Self?
 
 #derive(Eq, @debug.Debug)
 pub(all) struct OrderAcceptance {
@@ -546,6 +629,14 @@ pub fn VdaAction::from_json(@json.Json) -> Result[Self, VdaError]
 pub fn VdaAction::instant_kind(Self) -> InstantActionKind
 pub fn VdaAction::parameter(Self, String) -> @json.Json?
 pub fn VdaAction::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) enum VdaConnectionState {
+  Online
+  Offline
+  Hibernating
+  ConnectionBroken
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) enum VdaError {
