@@ -62,6 +62,9 @@ jobs:
       - name: Run factsheet matching example
         run: moon run examples/factsheet_match
 
+      - name: Run zone runtime example
+        run: moon run examples/zone_runtime
+
       - name: CLI smoke test
         run: |
           moon run cmd/main -- topics

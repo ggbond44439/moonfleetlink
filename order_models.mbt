@@ -384,7 +384,7 @@ fn parse_corridor(value : Json) -> Corridor raise VdaFailure {
     None => None
   }
   let loss = match model_optional_string(value, "releaseLossBehavior") {
-    Some("STOP") | None => Stop
+    Some("STOP") | None => CorridorReleaseLossBehavior::Stop
     Some("RETURN") => Return
     Some(_) => refuse(InvalidField("releaseLossBehavior"))
   }
@@ -407,7 +407,7 @@ pub fn Corridor::to_json(self : Corridor) -> Json {
     "releaseRequired": Json::boolean(self.release_required),
     "releaseLossBehavior": Json::string(
       match self.release_loss_behavior {
-        Stop => "STOP"
+        CorridorReleaseLossBehavior::Stop => "STOP"
         Return => "RETURN"
       },
     ),

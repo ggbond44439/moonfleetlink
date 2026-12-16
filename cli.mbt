@@ -29,6 +29,7 @@ fn usage() -> String {
     #|moonfleetlink connection <connection-state-json>
     #|moonfleetlink operating-modes
     #|moonfleetlink factsheet <factsheet-json>
+    #|moonfleetlink zone <zone-set-json>
   )
 }
 
@@ -256,6 +257,21 @@ pub fn run_cli(args : Array[String]) -> CliOutput {
           Ok(factsheet) =>
             cli_ok(
               "series=\{factsheet.type_specification.series_name} max_load=\{factsheet.type_specification.maximum_load_mass} actions=\{factsheet.protocol_features.actions.length()} load_positions=\{factsheet.load_specification.positions.length()}",
+            )
+          Err(error) => cli_error(error.message())
+        }
+      }
+    "zone" =>
+      if args.length() != 2 {
+        cli_error("zone expects exactly one JSON message")
+      } else {
+        let value = @json.parse(args[1], max_nesting_depth=128) catch {
+          _ => return cli_error("zone input is not valid JSON")
+        }
+        match ZoneSetMessage::from_json(value) {
+          Ok(message) =>
+            cli_ok(
+              "map=\{message.zone_set.map_id} zone_set=\{message.zone_set.zone_set_id} zones=\{message.zone_set.zones.length()} action_zones=\{message.zone_set.zones.filter(fn(zone) { zone.zone_type == Action }).length()}",
             )
           Err(error) => cli_error(error.message())
         }

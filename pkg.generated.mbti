@@ -123,6 +123,12 @@ pub(all) struct AllowedDeviationXY {
 pub fn AllowedDeviationXY::to_json(Self) -> @json.Json
 
 #derive(Eq, @debug.Debug)
+pub(all) enum BidirectedLimitation {
+  Soft
+  Restricted
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) enum BlockingType {
   NoBlocking
   Single
@@ -264,6 +270,13 @@ pub(all) enum CorridorReferencePoint {
 pub(all) enum CorridorReleaseLossBehavior {
   Stop
   Return
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum DirectedLimitation {
+  Soft
+  Restricted
+  Strict
 }
 
 #derive(Eq, @debug.Debug)
@@ -856,6 +869,128 @@ pub fn VdaVersion::is_supported(Self) -> Bool
 pub fn VdaVersion::major_topic(Self) -> String
 pub fn VdaVersion::parse(String) -> Result[Self, VdaError]
 pub fn VdaVersion::to_string(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct VdaZone {
+  zone_id : String
+  zone_type : ZoneType
+  descriptor : String?
+  vertices : Array[ZoneVertex]
+  maximum_speed : Double?
+  release_loss_behavior : ZoneReleaseLossBehavior?
+  entry_actions : Array[ZoneAction]?
+  during_actions : Array[ZoneAction]?
+  exit_actions : Array[ZoneAction]?
+  priority_factor : Double?
+  penalty_factor : Double?
+  direction : Double?
+  directed_limitation : DirectedLimitation?
+  bidirected_limitation : BidirectedLimitation?
+}
+pub fn VdaZone::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ZoneAction {
+  action_type : String
+  action_descriptor : String?
+  blocking_type : BlockingType
+  action_parameters : Array[ActionParameter]
+  retriable : Bool
+}
+pub fn ZoneAction::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ZoneActionPhase {
+  Entry
+  During
+  Exit
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ZoneActionPlan {
+  zone_id : String
+  phase : ZoneActionPhase
+  actions : Array[ZoneAction]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ZoneHit {
+  zone_id : String
+  zone_type : ZoneType
+  priority_factor : Double?
+  penalty_factor : Double?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ZoneReleaseLossBehavior {
+  Stop
+  Continue
+  Evacuate
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ZoneRuntime {
+  mut installed : Array[ZoneSet]
+  mut active : Map[String, ZoneSet]
+}
+pub fn ZoneRuntime::action_plans_at(Self, String, Double, Double) -> Array[ZoneActionPlan]
+pub fn ZoneRuntime::activate(Self, String, String) -> Result[Unit, ZoneRuntimeError]
+pub fn ZoneRuntime::active_count(Self) -> Int32
+pub fn ZoneRuntime::active_zone_set(Self, String) -> ZoneSet?
+pub fn ZoneRuntime::install(Self, ZoneSet) -> Result[Bool, ZoneRuntimeError]
+pub fn ZoneRuntime::installed_count(Self) -> Int32
+pub fn ZoneRuntime::new() -> Self
+pub fn ZoneRuntime::remove(Self, String, String) -> Result[Bool, ZoneRuntimeError]
+pub fn ZoneRuntime::zones_at(Self, String, Double, Double) -> Array[ZoneHit]
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ZoneRuntimeError {
+  InvalidZoneSet(VdaError)
+  ZoneSetNotFound(String, String)
+}
+pub fn ZoneRuntimeError::message(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ZoneSet {
+  map_id : String
+  zone_set_id : String
+  descriptor : String?
+  zones : Array[VdaZone]
+}
+pub fn ZoneSet::to_json(Self) -> @json.Json
+pub fn ZoneSet::validate(Self) -> Result[Unit, VdaError]
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ZoneSetMessage {
+  header : ProtocolHeader
+  zone_set : ZoneSet
+}
+pub fn ZoneSetMessage::from_json(@json.Json, limits? : ProtocolLimits) -> Result[Self, VdaError]
+pub fn ZoneSetMessage::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ZoneType {
+  Blocked
+  LineGuided
+  Release
+  CoordinatedReplanning
+  SpeedLimit
+  Action
+  Priority
+  Penalty
+  Directed
+  Bidirected
+}
+pub fn ZoneType::name(Self) -> String
+pub fn ZoneType::parse(String) -> Self?
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ZoneVertex {
+  x : Double
+  y : Double
+}
+pub fn ZoneVertex::to_json(Self) -> @json.Json
+pub fn ZoneVertex::validate(Self) -> Unit
 
 // Type aliases
 

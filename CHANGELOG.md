@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.0 - 2026-12-16
+
+### Added
+
+- Typed VDA ZoneSet messages and all ten zone types.
+- Polygon vertices, speed limits, release-loss behavior, priority and penalty
+  factors, direction constraints and zone actions.
+- Conditional validation for speed, action, priority, penalty and directional
+  zone definitions.
+- Installable/activatable `ZoneRuntime` with per-map zone-set management.
+- Polygon hit testing, active zone queries and entry/during/exit action plans.
+- `zone` CLI audit command and runnable zone runtime example.
+
 ## 0.8.0 - 2026-12-16
 
 ### Added

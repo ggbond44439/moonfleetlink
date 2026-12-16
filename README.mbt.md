@@ -5,7 +5,7 @@ MoonFleetLink 是面向 MoonBit 的 VDA 5050 3.0.1 车队通信与任务状态�
 订单与动作状态机，同时保持 sans-I/O，方便运行在 Wasm、Wasm-GC、JavaScript
 和 Native 后端。
 
-当前完成第 8 阶段：协议核心、运行时状态与 Factsheet 能力匹配。
+当前完成第 9 阶段：协议核心、运行时状态、能力匹配与区域集。
 
 ## 为什么需要 MoonFleetLink
 
@@ -117,6 +117,19 @@ MoonBit API 中。
 - 按订单和即时动作检查动作、参数、阻塞及 ID 约束；
 - `factsheet` CLI 和能力匹配示例。
 
+## 第 9 阶段新增能力
+
+- `ZoneSetMessage` 和地图/区域集标识；
+- 10 类区域：阻挡、引导、释放、重规划、限速、动作、优先级、惩罚、
+  定向和双向；
+- 多边形顶点与面积校验；
+- SPEED_LIMIT 最大速度、PRIORITY/PENALTY 系数和方向限制；
+- 区域进入、经过和离开动作；
+- `ZoneRuntime` 安装、替换、激活和移除区域集；
+- 按地图进行多边形命中查询；
+- 命中区域的 entry/during/exit 动作计划；
+- `zone` CLI 与 zone runtime 示例。
+
 ## Topic 模型
 
 默认 Topic 格式：
@@ -198,6 +211,7 @@ moon run cmd/main -- state '<robot-state-json>'
 moon run cmd/main -- connection '<connection-state-json>'
 moon run cmd/main -- operating-modes
 moon run cmd/main -- factsheet '<factsheet-json>'
+moon run cmd/main -- zone '<zone-set-json>'
 ```
 
 ## 示例
@@ -211,12 +225,13 @@ moon run examples/action_runtime
 moon run examples/robot_state
 moon run examples/connection_lifecycle
 moon run examples/factsheet_match
+moon run examples/zone_runtime
 ```
 
 ## 当前阶段边界
 
 当前已实现协议基础、订单、即时动作、动作执行、机器人状态、连接监督和
-Factsheet 能力匹配。区域集和可视化将在后续阶段实现。
+Factsheet 能力匹配和区域集。可视化将在后续阶段实现。
 
 MoonFleetLink 不实现 MQTT Broker、路径规划、VRP、冲突搜索或机器人运动控制。
 
@@ -238,6 +253,7 @@ moon run examples/action_runtime
 moon run examples/robot_state
 moon run examples/connection_lifecycle
 moon run examples/factsheet_match
+moon run examples/zone_runtime
 moon package --list
 ```
 

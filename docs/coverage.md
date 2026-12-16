@@ -1,4 +1,4 @@
-# Stage 1-8 coverage
+# Stage 1-9 coverage
 
 MoonFleetLink stage 1 implements the shared VDA 5050 3.0.1 wire foundation.
 It does not yet implement order or state payload schemas.
@@ -169,7 +169,23 @@ Capability matching checks:
 The raw geometry and optional configuration objects are preserved while the
 dispatch-relevant capability fields are typed.
 
-## Out of scope for stages 1-8
+## Zones
+
+`ZoneSetMessage` models all ten VDA zone categories. Every zone requires at
+least three vertices and a non-zero polygon area. Conditional rules enforce:
+
+- positive maximum speed for `SPEED_LIMIT`;
+- entry, during and exit action arrays for `ACTION`;
+- `[0, 1]` factors for `PRIORITY` and `PENALTY`;
+- direction and limitation mode for `DIRECTED` and `BIDIRECTED`;
+- unique zone IDs within a zone set.
+
+`ZoneRuntime` stores multiple zone sets per map, activates one set per map,
+replaces matching map/set IDs and performs deterministic point-in-polygon
+queries. Point hits produce zone metadata and all non-empty entry/during/exit
+action plans.
+
+## Out of scope for stages 1-9
 
 - Order, state, action, zone, factsheet and visualization payload models;
 - MQTT client or broker implementation;

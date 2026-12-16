@@ -122,3 +122,12 @@ test "CLI audits a robot factsheet" {
     "series=Carrier-X max_load=300 actions=0 load_positions=1",
   )
 }
+
+///|
+test "CLI audits a zone set by map and zone identifiers" {
+  let output = @moonfleetlink.run_cli([
+    "zone", "{\"headerId\":1,\"timestamp\":\"2026-12-16T10:00:00.000Z\",\"version\":\"3.0.1\",\"manufacturer\":\"KIT\",\"serialNumber\":\"0001\",\"zoneSet\":{\"mapId\":\"map-1\",\"zoneSetId\":\"set-1\",\"zones\":[{\"zoneId\":\"slow\",\"zoneType\":\"SPEED_LIMIT\",\"vertices\":[{\"x\":0,\"y\":0},{\"x\":10,\"y\":0},{\"x\":10,\"y\":10}],\"maximumSpeed\":0.5}]}}",
+  ])
+  assert_eq(output.exit_code, 0)
+  assert_eq(output.stdout, "map=map-1 zone_set=set-1 zones=1 action_zones=0")
+}
