@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.0 - 2026-12-16
+
+### Added
+
+- Typed `InstantActionsMessage` with embedded header and unique action IDs.
+- Fail-closed rule that every instant action uses blocking type `NONE`.
+- Recognition of 24 VDA 5050 3.0.1 predefined instant actions plus custom
+  vendor actions.
+- Parameter validation for position initialization, map and zone-set
+  transfers, hibernation wake time, cancellation, retries and certificate
+  updates.
+- Instant action CLI auditing and runnable example.
+
 ## 0.3.0 - 2026-12-16
 
 ### Added

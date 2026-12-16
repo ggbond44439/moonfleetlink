@@ -5,7 +5,7 @@ MoonFleetLink 是面向 MoonBit 的 VDA 5050 3.0.1 车队通信与任务状态�
 订单与动作状态机，同时保持 sans-I/O，方便运行在 Wasm、Wasm-GC、JavaScript
 和 Native 后端。
 
-当前完成第 3 阶段：协议基础、主题路由、Order 图与订单生命周期。
+当前完成第 4 阶段：协议基础、Order 图、订单生命周期与即时动作。
 
 ## 为什么需要 MoonFleetLink
 
@@ -56,6 +56,17 @@ MoonBit API 中。
 - 订单完成和取消操作；
 - 取消后保留订单标识并拒绝同订单后续更新；
 - 输出稳定 reason code 和可读诊断信息。
+
+## 第 4 阶段新增能力
+
+- `InstantActionsMessage` 类型化编解码；
+- 按 VDA 5050 规范强制即时动作 `blockingType = NONE`；
+- 24 种预定义即时动作的识别与分类；
+- 自定义厂商动作保留，不阻断扩展；
+- `initializePosition` 数值、角度与地图字段校验；
+- 地图、区域集、休眠时间、取消订单、重试和证书更新参数校验；
+- 即时动作 ID 唯一性和空消息拒绝；
+- `instant` CLI 审计命令和 instant actions 示例。
 
 ## Topic 模型
 
@@ -132,6 +143,7 @@ moon run cmd/main -- topic vda5050 3 KIT 0001 order
 moon run cmd/main -- topic-parse vda5050/v3/KIT/0001/state
 moon run cmd/main -- header '<message-json>'
 moon run cmd/main -- order '<order-message-json>'
+moon run cmd/main -- instant '<instant-actions-json>'
 ```
 
 ## 示例
@@ -140,12 +152,13 @@ moon run cmd/main -- order '<order-message-json>'
 moon run examples/topic_routing
 moon run examples/order_graph
 moon run examples/order_lifecycle
+moon run examples/instant_actions
 ```
 
 ## 当前阶段边界
 
-当前已实现协议基础、订单图和订单生命周期。即时动作执行、机器人状态、
-连接监督、事实表、区域集和可视化将在后续阶段实现。
+当前已实现协议基础、订单图、订单生命周期和即时动作定义。动作执行状态机、
+机器人状态、连接监督、事实表、区域集和可视化将在后续阶段实现。
 
 MoonFleetLink 不实现 MQTT Broker、路径规划、VRP、冲突搜索或机器人运动控制。
 
@@ -162,6 +175,7 @@ moon build
 moon run examples/topic_routing
 moon run examples/order_graph
 moon run examples/order_lifecycle
+moon run examples/instant_actions
 moon package --list
 ```
 

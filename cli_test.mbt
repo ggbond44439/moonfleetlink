@@ -58,3 +58,17 @@ test "CLI audits a valid order graph" {
   assert_eq(invalid.exit_code, 2)
   assert_true(invalid.stderr.contains("requires at least one node"))
 }
+
+///|
+test "CLI audits instant actions and rejects non-NONE blocking" {
+  let output = @moonfleetlink.run_cli([
+    "instant", "{\"headerId\":8,\"timestamp\":\"2026-12-16T04:00:00.000Z\",\"version\":\"3.0.1\",\"manufacturer\":\"KIT\",\"serialNumber\":\"0001\",\"actions\":[{\"actionType\":\"startPause\",\"actionId\":\"p1\",\"blockingType\":\"NONE\"},{\"actionType\":\"cancelOrder\",\"actionId\":\"c1\",\"blockingType\":\"NONE\"}]}",
+  ])
+  assert_eq(output.exit_code, 0)
+  assert_eq(output.stdout, "actions=2 kinds=startPause,cancelOrder")
+  let invalid = @moonfleetlink.run_cli([
+    "instant", "{\"headerId\":8,\"timestamp\":\"2026-12-16T04:00:00.000Z\",\"version\":\"3.0.1\",\"manufacturer\":\"KIT\",\"serialNumber\":\"0001\",\"actions\":[{\"actionType\":\"startPause\",\"actionId\":\"p1\",\"blockingType\":\"HARD\"}]}",
+  ])
+  assert_eq(invalid.exit_code, 2)
+  assert_true(invalid.stderr.contains("must use blockingType NONE"))
+}

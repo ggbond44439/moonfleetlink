@@ -87,6 +87,7 @@ pub(all) enum VdaError {
   MajorVersionMismatch(UInt32, UInt32)
   InvalidGraph(String)
   DuplicateActionId(String)
+  InvalidInstantAction(String)
 }
 
 ///|
@@ -114,6 +115,7 @@ pub fn VdaError::message(self : VdaError) -> String {
       "topic major version v\{topic} does not match header version \{header}"
     InvalidGraph(reason) => "invalid VDA 5050 order graph: \{reason}"
     DuplicateActionId(id) => "duplicate actionId '\{id}' in order"
+    InvalidInstantAction(reason) => "invalid instant action: \{reason}"
   }
 }
 

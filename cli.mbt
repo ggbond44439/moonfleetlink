@@ -23,6 +23,7 @@ fn usage() -> String {
     #|moonfleetlink topic-parse <full-topic>
     #|moonfleetlink topics
     #|moonfleetlink order <order-message-json>
+    #|moonfleetlink instant <instant-actions-message-json>
   )
 }
 
@@ -161,6 +162,25 @@ pub fn run_cli(args : Array[String]) -> CliOutput {
             }
             cli_ok(
               "order_id=\{order.order_id} update=\{order.order_update_id} nodes=\{order.nodes.length()} edges=\{order.edges.length()} base_end=\{base_end}",
+            )
+          }
+          Err(error) => cli_error(error.message())
+        }
+      }
+    "instant" =>
+      if args.length() != 2 {
+        cli_error("instant expects exactly one JSON message")
+      } else {
+        let value = @json.parse(args[1], max_nesting_depth=128) catch {
+          _ => return cli_error("instant action input is not valid JSON")
+        }
+        match InstantActionsMessage::from_json(value) {
+          Ok(message) => {
+            let kinds = message.actions.map(fn(action) {
+              action.instant_kind().name()
+            })
+            cli_ok(
+              "actions=\{message.actions.length()} kinds=\{kinds.join(",")}",
             )
           }
           Err(error) => cli_error(error.message())

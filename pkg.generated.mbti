@@ -97,6 +97,49 @@ pub fn HeaderSequence::reset(Self, TopicRoute) -> Unit
 pub fn HeaderSequence::tracked_topics(Self) -> Int32
 
 #derive(Eq, @debug.Debug)
+pub(all) enum InstantActionKind {
+  StartPause
+  StopPause
+  StartHibernation
+  StopHibernation
+  Shutdown
+  StartCharging
+  StopCharging
+  InitializePosition
+  EnableMap
+  DownloadMap
+  DeleteMap
+  DownloadZoneSet
+  EnableZoneSet
+  DeleteZoneSet
+  ClearInstantActions
+  ClearZoneActions
+  StateRequest
+  LogReport
+  Trigger
+  Retry
+  SkipRetry
+  CancelOrder
+  FactsheetRequest
+  UpdateCertificate
+  Custom(String)
+}
+pub fn InstantActionKind::is_predefined(Self) -> Bool
+pub fn InstantActionKind::name(Self) -> String
+pub fn InstantActionKind::parse(String) -> Self
+pub fn InstantActionKind::required_parameters(Self) -> Array[String]
+
+#derive(Eq, @debug.Debug)
+pub(all) struct InstantActionsMessage {
+  header : ProtocolHeader
+  actions : Array[VdaAction]
+}
+pub fn InstantActionsMessage::from_json(@json.Json, limits? : ProtocolLimits) -> Result[Self, VdaError]
+pub fn InstantActionsMessage::new(ProtocolHeader, Array[VdaAction]) -> Result[Self, VdaError]
+pub fn InstantActionsMessage::to_json(Self) -> @json.Json
+pub fn InstantActionsMessage::validate(Self) -> Result[Unit, VdaError]
+
+#derive(Eq, @debug.Debug)
 pub(all) enum MessageTopic {
   Order
   InstantActions
@@ -303,6 +346,8 @@ pub(all) struct VdaAction {
   retriable : Bool
 }
 pub fn VdaAction::from_json(@json.Json) -> Result[Self, VdaError]
+pub fn VdaAction::instant_kind(Self) -> InstantActionKind
+pub fn VdaAction::parameter(Self, String) -> @json.Json?
 pub fn VdaAction::to_json(Self) -> @json.Json
 
 #derive(Eq, @debug.Debug)
@@ -324,6 +369,7 @@ pub(all) enum VdaError {
   MajorVersionMismatch(UInt32, UInt32)
   InvalidGraph(String)
   DuplicateActionId(String)
+  InvalidInstantAction(String)
 }
 pub fn VdaError::message(Self) -> String
 

@@ -1,4 +1,4 @@
-# Stage 1-3 coverage
+# Stage 1-4 coverage
 
 MoonFleetLink stage 1 implements the shared VDA 5050 3.0.1 wire foundation.
 It does not yet implement order or state payload schemas.
@@ -80,7 +80,20 @@ distinct reason codes. Cancellation preserves the last order/update identifiers
 for diagnostics, while completion clears the active order and permits a new
 order.
 
-## Out of scope for stages 1-3
+## Instant actions
+
+`InstantActionsMessage` requires a non-empty action array, unique action IDs and
+blocking type `NONE`. The module recognizes 24 predefined VDA 5050 instant
+actions while preserving unknown vendor actions as `Custom`.
+
+Required parameters are checked for position initialization, map/zone-set
+downloads, retries, log reports and certificate updates. Optional values are
+validated when present: map hashes, zone-set hashes, cancel-order IDs,
+certificate authority URLs and hibernation wake-up timestamps.
+
+Additional vendor parameters remain allowed where VDA 5050 permits them.
+
+## Out of scope for stages 1-4
 
 - Order, state, action, zone, factsheet and visualization payload models;
 - MQTT client or broker implementation;

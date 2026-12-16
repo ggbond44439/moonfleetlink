@@ -47,6 +47,9 @@ jobs:
       - name: Run order lifecycle example
         run: moon run examples/order_lifecycle
 
+      - name: Run instant actions example
+        run: moon run examples/instant_actions
+
       - name: CLI smoke test
         run: |
           moon run cmd/main -- topics
@@ -54,6 +57,7 @@ jobs:
           moon run cmd/main -- topic-parse vda5050/v3/KIT/0001/state
           moon run cmd/main -- header '{"headerId":1,"timestamp":"2026-12-13T01:02:03.004Z","version":"3.0.1","manufacturer":"KIT","serialNumber":"0001"}'
           moon run cmd/main -- order '{"headerId":1,"timestamp":"2026-12-16T01:02:03.004Z","version":"3.0.1","manufacturer":"KIT","serialNumber":"0001","orderId":"order-1","orderUpdateId":0,"nodes":[{"nodeId":"n0","sequenceId":0,"released":true,"actions":[]}],"edges":[]}'
+          moon run cmd/main -- instant '{"headerId":1,"timestamp":"2026-12-16T04:00:00.000Z","version":"3.0.1","manufacturer":"KIT","serialNumber":"0001","actions":[{"actionType":"startPause","actionId":"p1","blockingType":"NONE"}]}'
 
       - name: Package and inspect contents
         run: moon package --list
