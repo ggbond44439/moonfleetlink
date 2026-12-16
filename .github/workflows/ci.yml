@@ -77,6 +77,9 @@ jobs:
       - name: Run fleet monitor example
         run: moon run examples/fleet_monitor
 
+      - name: Run session replay example
+        run: moon run examples/session_replay
+
       - name: CLI smoke test
         run: |
           moon run cmd/main -- topics

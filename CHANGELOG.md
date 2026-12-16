@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.14.0 - 2026-12-16
+
+### Added
+
+- Bidirectional `SessionJournal` with bounded capacity, direction validation
+  and contiguous sequence numbers.
+- Topic-tagged `SessionMessage` envelopes for all eight VDA 5050 message types,
+  including deterministic JSON import/export.
+- Request, order, action, zone, visualization and fleet state snapshots.
+- Deterministic replay into a fresh `VdaRuntime` and `FleetMonitor`.
+- Snapshot diff reports with explicit semantic differences.
+- Runtime factsheet replacement for journal replay and runnable session replay
+  example.
+
 ## 0.13.0 - 2026-12-16
 
 ### Added

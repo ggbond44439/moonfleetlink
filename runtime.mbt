@@ -63,7 +63,7 @@ pub(all) struct VdaRuntime {
   mut requests : RequestTracker
   mut zones : ZoneRuntime
   mut visualizations : VisualizationTracker
-  factsheet : FactsheetMessage?
+  mut factsheet : FactsheetMessage?
   mut latest_state : RobotStateMessage?
 }
 
@@ -233,6 +233,20 @@ pub fn VdaRuntime::register_request(
   match self.requests.register(request_id) {
     Ok(_) => Ok(())
     Err(error) => Err(InvalidRequest(error))
+  }
+}
+
+///|
+pub fn VdaRuntime::set_factsheet(
+  self : VdaRuntime,
+  factsheet : FactsheetMessage,
+) -> Result[Unit, RuntimeError] {
+  match self.ensure_runtime_identity(factsheet.header) {
+    Ok(_) => {
+      self.factsheet = Some(factsheet)
+      Ok(())
+    }
+    Err(error) => Err(error)
   }
 }
 

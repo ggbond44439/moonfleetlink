@@ -532,6 +532,32 @@ pub(all) struct IntermediateWaypoint {
 pub fn IntermediateWaypoint::to_json(Self) -> @json.Json
 
 #derive(Eq, @debug.Debug)
+pub(all) enum JournalDirection {
+  ToRobot
+  FromRobot
+}
+pub fn JournalDirection::name(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct JournalEntry {
+  sequence : UInt32
+  direction : JournalDirection
+  message : SessionMessage
+}
+pub fn JournalEntry::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) enum JournalError {
+  InvalidCapacity(Int32)
+  CapacityExceeded(Int32)
+  DirectionMismatch(JournalDirection, JournalDirection)
+  SequenceMismatch(UInt32, UInt32)
+  InvalidEntry(String)
+  Protocol(VdaError)
+}
+pub fn JournalError::message(Self) -> String
+
+#derive(Eq, @debug.Debug)
 pub(all) struct LoadSet {
   set_name : String
   load_type : String
@@ -833,6 +859,14 @@ pub(all) struct RequestRecord {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) struct RequestSnapshot {
+  request_id : String
+  status : RequestStatus
+  lease_expiry : String?
+}
+pub fn RequestSnapshot::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
 pub(all) enum RequestStatus {
   Requested
   Queued
@@ -999,6 +1033,92 @@ pub(all) struct SafetyState {
 pub fn SafetyState::to_json(Self) -> @json.Json
 
 #derive(Eq, @debug.Debug)
+pub(all) struct SessionDiff {
+  equal : Bool
+  differences : Array[String]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionJournal {
+  capacity : Int32
+  mut next_sequence : UInt32
+  mut entries : Array[JournalEntry]
+}
+pub fn SessionJournal::append(Self, JournalDirection, SessionMessage) -> Result[JournalEntry, JournalError]
+pub fn SessionJournal::clear(Self) -> Unit
+pub fn SessionJournal::entry_count(Self) -> Int32
+pub fn SessionJournal::from_json(@json.Json, capacity? : Int32) -> Result[Self, JournalError]
+pub fn SessionJournal::is_empty(Self) -> Bool
+pub fn SessionJournal::new(capacity? : Int32) -> Result[Self, JournalError]
+pub fn SessionJournal::remaining(Self) -> Int32
+pub fn SessionJournal::replay(Self, RobotIdentity, ConnectionRetryPolicy, Int32, stale_after_ms? : Int64?) -> Result[SessionReplayResult, SessionReplayError]
+pub fn SessionJournal::to_json(Self) -> @json.Json
+pub fn SessionJournal::validate(Self) -> Result[Unit, JournalError]
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SessionMessage {
+  Order(VdaOrder)
+  InstantActions(InstantActionsMessage)
+  State(RobotStateMessage)
+  Visualization(VisualizationMessage)
+  Connection(ConnectionStateMessage)
+  Factsheet(FactsheetMessage)
+  ZoneSet(ZoneSetMessage)
+  Responses(ResponsesMessage)
+}
+pub fn SessionMessage::direction(Self) -> JournalDirection
+pub fn SessionMessage::from_envelope_json(@json.Json, limits? : ProtocolLimits) -> Result[Self, VdaError]
+pub fn SessionMessage::from_topic_json(MessageTopic, @json.Json, limits? : ProtocolLimits) -> Result[Self, VdaError]
+pub fn SessionMessage::header(Self) -> ProtocolHeader
+pub fn SessionMessage::to_envelope_json(Self) -> @json.Json
+pub fn SessionMessage::to_wire_json(Self) -> @json.Json
+pub fn SessionMessage::topic(Self) -> MessageTopic
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SessionReplayError {
+  Journal(JournalError)
+  IdentityMismatch(String, String)
+  Runtime(UInt32, RuntimeError)
+  Fleet(UInt32, FleetMonitorError)
+}
+pub fn SessionReplayError::message(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionReplayResult {
+  snapshot : SessionSnapshot
+  applied_entries : Int32
+  runtime : VdaRuntime
+  monitor : FleetMonitor
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SessionSnapshot {
+  last_sequence : UInt32?
+  entry_count : Int32
+  connection_supervisor : ConnectionSupervisorState
+  order_state : OrderLifecycleState
+  order_id : String?
+  order_update_id : UInt32?
+  decision_sequence_id : UInt32?
+  action_count : Int32
+  ready_actions : Array[String]
+  requests : Array[RequestSnapshot]
+  installed_zone_sets : Int32
+  active_zone_sets : Int32
+  latest_state_header_id : UInt32?
+  last_visualization_header_id : UInt32?
+  factsheet_present : Bool
+  fleet_robot_count : Int32
+  fleet_online_robots : Int32
+  fleet_busy_robots : Int32
+  fleet_active_orders : Int32
+  fleet_stale_robots : Int32
+  last_message_timestamp : String?
+}
+pub fn SessionSnapshot::diff(Self, Self) -> SessionDiff
+pub fn SessionSnapshot::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
 pub(all) enum TopicPublisher {
   FleetControl
   MobileRobot
@@ -1123,7 +1243,7 @@ pub(all) struct VdaRuntime {
   mut requests : RequestTracker
   mut zones : ZoneRuntime
   mut visualizations : VisualizationTracker
-  factsheet : FactsheetMessage?
+  mut factsheet : FactsheetMessage?
   mut latest_state : RobotStateMessage?
 }
 pub fn VdaRuntime::activate_zone_set(Self, String, String) -> Result[Unit, RuntimeError]
@@ -1141,6 +1261,7 @@ pub fn VdaRuntime::process_connection(Self, ConnectionEvent) -> Array[RuntimeAct
 pub fn VdaRuntime::ready_actions(Self) -> Array[String]
 pub fn VdaRuntime::register_request(Self, String) -> Result[Unit, RuntimeError]
 pub fn VdaRuntime::set_driving(Self, Bool) -> Result[Unit, RuntimeError]
+pub fn VdaRuntime::set_factsheet(Self, FactsheetMessage) -> Result[Unit, RuntimeError]
 pub fn VdaRuntime::submit_instant_actions(Self, InstantActionsMessage) -> Result[RuntimeInstantResult, RuntimeError]
 pub fn VdaRuntime::submit_order(Self, VdaOrder) -> Result[RuntimeOrderResult, RuntimeError]
 pub fn VdaRuntime::update_state(Self, RobotStateMessage) -> Result[Unit, RuntimeError]

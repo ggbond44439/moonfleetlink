@@ -140,15 +140,15 @@ pub fn run_cli(args : Array[String]) -> CliOutput {
       if args.length() != 1 {
         cli_error("topics does not accept arguments")
       } else {
-        let topics = [
-          Order,
-          InstantActions,
-          State,
-          Visualization,
-          Connection,
-          Factsheet,
-          ZoneSet,
-          Responses,
+        let topics : Array[MessageTopic] = [
+          MessageTopic::Order,
+          MessageTopic::InstantActions,
+          MessageTopic::State,
+          MessageTopic::Visualization,
+          MessageTopic::Connection,
+          MessageTopic::Factsheet,
+          MessageTopic::ZoneSet,
+          MessageTopic::Responses,
         ]
         let lines = topics.map(fn(topic) {
           "\{topic.name()} publisher=\{publisher_name(topic.publisher())} subscriber=\{subscriber_name(topic.subscriber())} qos=\{qos_name(topic.qos())} mandatory=\{topic.mandatory()}"

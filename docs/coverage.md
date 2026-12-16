@@ -1,4 +1,4 @@
-# Stage 1-13 coverage
+# Stage 1-14 coverage
 
 MoonFleetLink stage 1 implements the shared VDA 5050 3.0.1 wire foundation.
 It does not yet implement order or state payload schemas.
@@ -248,9 +248,29 @@ aggregate:
 Strict VDA timestamps can be converted to Unix epoch milliseconds, allowing
 duration and freshness calculations without a host clock dependency.
 
+## Session journal and deterministic replay
+
+`SessionJournal` records messages in the two logical directions
+`TO_ROBOT` and `FROM_ROBOT`. Each topic has an expected direction, entries
+receive contiguous sequence numbers and capacity is enforced before append.
+Every `SessionMessage` can be serialized with its topic-tagged envelope and
+imported back for all eight VDA message types.
+
+`SessionJournal::replay` validates the journal and applies messages in sequence
+to a fresh `VdaRuntime` and `FleetMonitor`. Orders, actions, states, factsheets,
+responses, zone sets, connections and visualization paths are reconstructed;
+zone sets are installed and activated, and response requests are registered
+before correlation.
+
+The resulting `SessionSnapshot` records order, action, request, zone,
+visualization, factsheet and fleet aggregates. Replaying the same journal
+twice produces equal snapshots, and `SessionSnapshot::diff` reports changed
+fields with their before/after values.
+
 ## Deliberately out of scope
 
 - concrete MQTT client or broker implementation;
 - message serialization transport or clock scheduling;
 - MQTT broker-side persistence or long-term time-series storage;
+- wall-clock-based background replay scheduling;
 - route planning, fleet scheduling, collision search or robot motion control.
