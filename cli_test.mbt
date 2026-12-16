@@ -110,3 +110,15 @@ test "CLI audits connection states and lists operating modes" {
   assert_true(modes.stdout.contains("AUTOMATIC accepts_orders=true"))
   assert_true(modes.stdout.contains("MANUAL accepts_orders=false"))
 }
+
+///|
+test "CLI audits a robot factsheet" {
+  let output = @moonfleetlink.run_cli([
+    "factsheet", "{\"headerId\":1,\"timestamp\":\"2026-12-16T09:00:00.000Z\",\"version\":\"3.0.1\",\"manufacturer\":\"KIT\",\"serialNumber\":\"0001\",\"typeSpecification\":{\"seriesName\":\"Carrier-X\",\"mobileRobotKinematics\":\"DIFFERENTIAL\",\"mobileRobotClass\":\"CARRIER\",\"maximumLoadMass\":300,\"localizationTypes\":[\"NATURAL\"],\"navigationTypes\":[\"FREELY_NAVIGATING\"]},\"physicalParameters\":{\"minimumSpeed\":0,\"maximumSpeed\":2,\"maximumAcceleration\":1,\"maximumDeceleration\":1,\"minimumHeight\":0.2,\"maximumHeight\":1.4,\"width\":0.8,\"length\":1.2},\"protocolLimits\":{\"maximumStringLengths\":{},\"maximumArrayLengths\":{},\"timing\":{\"minimumOrderInterval\":1,\"minimumStateInterval\":0.2}},\"protocolFeatures\":{\"optionalParameters\":[],\"mobileRobotActions\":[]},\"mobileRobotGeometry\":{},\"loadSpecification\":{\"loadPositions\":[\"front\"],\"loadSets\":[]}}",
+  ])
+  assert_eq(output.exit_code, 0)
+  assert_eq(
+    output.stdout,
+    "series=Carrier-X max_load=300 actions=0 load_positions=1",
+  )
+}

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.8.0 - 2026-12-16
+
+### Added
+
+- Typed Factsheet models for robot type, physical limits, protocol limits,
+  optional protocol features, actions and load specifications.
+- Mobile robot action scopes, parameter data types, blocking types and
+  pause/cancel capability declarations.
+- Capability requirement matching for payload mass, load type, navigation,
+  zone support and required actions.
+- Order and instant-action compatibility checks for action scope, blocking
+  type, required/optional parameters, JSON data type and numerical-only IDs.
+- `factsheet` CLI audit command and runnable capability matching example.
+
 ## 0.7.0 - 2026-12-16
 
 ### Added

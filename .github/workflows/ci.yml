@@ -59,6 +59,9 @@ jobs:
       - name: Run connection lifecycle example
         run: moon run examples/connection_lifecycle
 
+      - name: Run factsheet matching example
+        run: moon run examples/factsheet_match
+
       - name: CLI smoke test
         run: |
           moon run cmd/main -- topics

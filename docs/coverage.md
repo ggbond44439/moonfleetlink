@@ -1,4 +1,4 @@
-# Stage 1-7 coverage
+# Stage 1-8 coverage
 
 MoonFleetLink stage 1 implements the shared VDA 5050 3.0.1 wire foundation.
 It does not yet implement order or state payload schemas.
@@ -148,7 +148,28 @@ Shutdown from `HIBERNATING` is rejected until the robot wakes. Operating modes
 are restricted to the seven VDA values. `AUTOMATIC` and `SEMIAUTOMATIC` are the
 only modes marked as accepting fleet orders.
 
-## Out of scope for stages 1-7
+## Factsheet capabilities
+
+`FactsheetMessage` covers robot family, physical parameters, protocol limits,
+optional parameter support, action declarations, geometry metadata and load
+specifications.
+
+Capability matching checks:
+
+- payload mass against maximum load mass;
+- requested load type against advertised load sets;
+- navigation and zone support;
+- action type, scope and blocking type;
+- required and optional action parameter definitions;
+- `BOOL`, `NUMBER`, `INTEGER`, `STRING`, `OBJECT` and `ARRAY` parameter data
+  types;
+- order, instant-action and traversal limits;
+- numerical-only identifiers when declared by the robot.
+
+The raw geometry and optional configuration objects are preserved while the
+dispatch-relevant capability fields are typed.
+
+## Out of scope for stages 1-8
 
 - Order, state, action, zone, factsheet and visualization payload models;
 - MQTT client or broker implementation;

@@ -37,6 +37,15 @@ pub fn ActionParameter::from_json(@json.Json) -> Result[Self, VdaError]
 pub fn ActionParameter::to_json(Self) -> @json.Json
 
 #derive(Eq, @debug.Debug)
+pub(all) struct ActionParameterSpec {
+  key : String
+  data_type : ParameterDataType
+  description : String?
+  optional : Bool
+}
+pub fn ActionParameterSpec::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
 pub(all) struct ActionRuntime {
   capacity : Int32
   mut driving : Bool
@@ -72,6 +81,14 @@ pub(all) enum ActionRuntimeError {
   ActionBlocked(String)
 }
 pub fn ActionRuntimeError::message(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ActionScope {
+  Instant
+  Node
+  Edge
+  Zone
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) struct ActionState {
@@ -111,6 +128,37 @@ pub(all) enum BlockingType {
   Single
   Soft
   Hard
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum CapabilityIssue {
+  PayloadTooHeavy(Double, Double)
+  UnsupportedLoadType(String)
+  UnsupportedNavigation(String)
+  UnsupportedZone(String)
+  UnsupportedAction(String)
+  UnsupportedActionScope(String, ActionScope)
+  UnsupportedBlockingType(String, BlockingType)
+  UnsupportedActionParameter(String, String)
+  MissingRequiredParameter(String, String)
+  ParameterTypeMismatch(String, String, ParameterDataType)
+  OrderLimitExceeded(String, UInt32, Int32)
+  NonNumericId(String, String)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CapabilityReport {
+  issues : Array[CapabilityIssue]
+}
+pub fn CapabilityReport::compatible(Self) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CapabilityRequirements {
+  payload_mass_kg : Double?
+  load_type : String?
+  navigation_type : String?
+  zone_types : Array[String]
+  actions : Array[RequiredCapabilityAction]
 }
 
 pub(all) struct CliOutput {
@@ -257,6 +305,39 @@ pub(all) struct ErrorReference {
 pub fn ErrorReference::to_json(Self) -> @json.Json
 
 #derive(Eq, @debug.Debug)
+pub(all) struct FactsheetMessage {
+  header : ProtocolHeader
+  type_specification : TypeSpecification
+  physical_parameters : PhysicalParameters
+  protocol_limits : FactsheetProtocolLimits
+  protocol_features : ProtocolFeatures
+  mobile_robot_geometry : @json.Json
+  load_specification : LoadSpecification
+  mobile_robot_configuration : @json.Json?
+}
+pub fn FactsheetMessage::check_instant_actions(Self, InstantActionsMessage) -> CapabilityReport
+pub fn FactsheetMessage::check_order(Self, VdaOrder) -> CapabilityReport
+pub fn FactsheetMessage::from_json(@json.Json, limits? : ProtocolLimits) -> Result[Self, VdaError]
+pub fn FactsheetMessage::match_requirements(Self, CapabilityRequirements) -> CapabilityReport
+pub fn FactsheetMessage::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FactsheetProtocolLimits {
+  maximum_message_length : UInt32?
+  maximum_id_length : UInt32?
+  numerical_ids_only : Bool
+  maximum_order_nodes : UInt32?
+  maximum_order_edges : UInt32?
+  maximum_instant_actions : UInt32?
+  maximum_state_action_states : UInt32?
+  minimum_order_interval : Double
+  minimum_state_interval : Double
+  default_state_interval : Double?
+  visualization_interval : Double?
+}
+pub fn FactsheetProtocolLimits::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
 pub(all) struct HeaderSequence {
   mut next_ids : Map[String, UInt32]
 }
@@ -310,6 +391,22 @@ pub fn InstantActionsMessage::to_json(Self) -> @json.Json
 pub fn InstantActionsMessage::validate(Self) -> Result[Unit, VdaError]
 
 #derive(Eq, @debug.Debug)
+pub(all) struct LoadSet {
+  set_name : String
+  load_type : String
+  positions : Array[String]
+  maximum_weight : Double?
+}
+pub fn LoadSet::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct LoadSpecification {
+  positions : Array[String]
+  load_sets : Array[LoadSet]
+}
+pub fn LoadSpecification::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
 pub(all) enum MessageTopic {
   Order
   InstantActions
@@ -327,6 +424,18 @@ pub fn MessageTopic::publisher(Self) -> TopicPublisher
 pub fn MessageTopic::qos(Self) -> QosLevel
 pub fn MessageTopic::schema_name(Self) -> String
 pub fn MessageTopic::subscriber(Self) -> TopicSubscriber
+
+#derive(Eq, @debug.Debug)
+pub(all) struct MobileRobotActionSpec {
+  action_type : String
+  description : String?
+  scopes : Array[ActionScope]
+  parameters : Array[ActionParameterSpec]
+  blocking_types : Array[BlockingType]
+  pause_allowed : Bool
+  cancel_allowed : Bool
+}
+pub fn MobileRobotActionSpec::to_json(Self) -> @json.Json
 
 #derive(Eq, @debug.Debug)
 pub(all) struct NodePosition {
@@ -363,6 +472,14 @@ pub(all) enum OperatingMode {
 pub fn OperatingMode::accepts_orders(Self) -> Bool
 pub fn OperatingMode::name(Self) -> String
 pub fn OperatingMode::parse(String) -> Self?
+
+#derive(Eq, @debug.Debug)
+pub(all) struct OptionalParameterSupport {
+  parameter : String
+  required : Bool
+  description : String?
+}
+pub fn OptionalParameterSupport::to_json(Self) -> @json.Json
 
 #derive(Eq, @debug.Debug)
 pub(all) struct OrderAcceptance {
@@ -460,6 +577,31 @@ pub fn OrderNode::from_json(@json.Json) -> Result[Self, VdaError]
 pub fn OrderNode::to_json(Self) -> @json.Json
 
 #derive(Eq, @debug.Debug)
+pub(all) enum ParameterDataType {
+  Bool
+  Number
+  Integer
+  String
+  Object
+  Array
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PhysicalParameters {
+  minimum_speed : Double
+  maximum_speed : Double
+  minimum_angular_speed : Double?
+  maximum_angular_speed : Double?
+  maximum_acceleration : Double
+  maximum_deceleration : Double
+  minimum_height : Double
+  maximum_height : Double
+  width : Double
+  length : Double
+}
+pub fn PhysicalParameters::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
 pub(all) struct PowerSupply {
   state_of_charge : Double
   battery_voltage : Double?
@@ -469,6 +611,13 @@ pub(all) struct PowerSupply {
   range : UInt32?
 }
 pub fn PowerSupply::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ProtocolFeatures {
+  optional_parameters : Array[OptionalParameterSupport]
+  actions : Array[MobileRobotActionSpec]
+}
+pub fn ProtocolFeatures::to_json(Self) -> @json.Json
 
 #derive(Eq, @debug.Debug)
 pub(all) struct ProtocolHeader {
@@ -496,6 +645,13 @@ pub fn ProtocolLimits::new(max_interface_bytes? : Int32, max_manufacturer_bytes?
 pub(all) enum QosLevel {
   AtMostOnce
   AtLeastOnce
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RequiredCapabilityAction {
+  action_type : String
+  scope : ActionScope
+  blocking_type : BlockingType?
 }
 
 #derive(Eq, @debug.Debug)
@@ -615,6 +771,19 @@ pub(all) struct Trajectory {
 }
 pub fn Trajectory::from_json(@json.Json) -> Result[Self, VdaError]
 pub fn Trajectory::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TypeSpecification {
+  series_name : String
+  series_description : String?
+  kinematics : String
+  robot_class : String
+  maximum_load_mass : Double
+  localization_types : Array[String]
+  navigation_types : Array[String]
+  supported_zones : Array[String]
+}
+pub fn TypeSpecification::to_json(Self) -> @json.Json
 
 #derive(Eq, @debug.Debug)
 pub(all) struct VdaAction {
