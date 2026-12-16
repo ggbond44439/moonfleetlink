@@ -72,3 +72,11 @@ test "CLI audits instant actions and rejects non-NONE blocking" {
   assert_eq(invalid.exit_code, 2)
   assert_true(invalid.stderr.contains("must use blockingType NONE"))
 }
+
+///|
+test "CLI documents the four VDA action blocking policies" {
+  let output = @moonfleetlink.run_cli(["blocking-types"])
+  assert_eq(output.exit_code, 0)
+  assert_eq(output.stdout.split("\n").collect().length(), 4)
+  assert_true(output.stdout.contains("HARD driving=false parallel=false"))
+}

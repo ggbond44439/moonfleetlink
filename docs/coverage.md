@@ -1,4 +1,4 @@
-# Stage 1-4 coverage
+# Stage 1-5 coverage
 
 MoonFleetLink stage 1 implements the shared VDA 5050 3.0.1 wire foundation.
 It does not yet implement order or state payload schemas.
@@ -93,7 +93,27 @@ certificate authority URLs and hibernation wake-up timestamps.
 
 Additional vendor parameters remain allowed where VDA 5050 permits them.
 
-## Out of scope for stages 1-4
+## Action execution
+
+`ActionRuntime` applies the blocking policy while scheduling actions:
+
+| Blocking type | Allows driving | Allows parallel blocking action |
+| --- | --- | --- |
+| `NONE` | yes | yes |
+| `SINGLE` | yes | no |
+| `SOFT` | no | no |
+| `HARD` | no | no |
+
+`NONE` actions remain available for parallel execution. At most one active
+blocking action may run. `SOFT` and `HARD` block `set_driving(true)`, while
+`SINGLE` permits driving.
+
+The runtime tracks `Waiting`, `Initializing`, `Running`, `Paused`, `Finished`,
+`Failed` and `Retriable`. Failures retain a result code and description.
+Actions marked `retriable` may enter `Retriable` and be retried or skipped.
+Cancellation moves all unfinished work to `Failed` with the `CANCELLED` code.
+
+## Out of scope for stages 1-5
 
 - Order, state, action, zone, factsheet and visualization payload models;
 - MQTT client or broker implementation;

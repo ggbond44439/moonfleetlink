@@ -21,12 +21,70 @@ pub fn validate_vda_timestamp(String) -> Result[Unit, VdaError]
 
 // Types and methods
 #derive(Eq, @debug.Debug)
+pub(all) struct ActionExecution {
+  action : VdaAction
+  mut status : ActionStatus
+  mut result_description : String?
+  mut result_code : String?
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) struct ActionParameter {
   key : String
   value : @json.Json
 }
 pub fn ActionParameter::from_json(@json.Json) -> Result[Self, VdaError]
 pub fn ActionParameter::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ActionRuntime {
+  capacity : Int32
+  mut driving : Bool
+  mut entries : Array[ActionExecution]
+}
+pub fn ActionRuntime::admit(Self, VdaAction) -> Result[Unit, ActionRuntimeError]
+pub fn ActionRuntime::begin(Self, String) -> Result[Unit, ActionRuntimeError]
+pub fn ActionRuntime::cancel_all(Self) -> Array[String]
+pub fn ActionRuntime::clear_terminal(Self) -> Int32
+pub fn ActionRuntime::execution(Self, String) -> ActionExecution?
+pub fn ActionRuntime::fail(Self, String, Bool, String) -> Result[Unit, ActionRuntimeError]
+pub fn ActionRuntime::finish(Self, String) -> Result[Unit, ActionRuntimeError]
+pub fn ActionRuntime::is_driving(Self) -> Bool
+pub fn ActionRuntime::mark_running(Self, String) -> Result[Unit, ActionRuntimeError]
+pub fn ActionRuntime::new(Int32) -> Result[Self, ActionRuntimeError]
+pub fn ActionRuntime::pause(Self, String) -> Result[Unit, ActionRuntimeError]
+pub fn ActionRuntime::ready_actions(Self) -> Array[String]
+pub fn ActionRuntime::resume_action(Self, String) -> Result[Unit, ActionRuntimeError]
+pub fn ActionRuntime::retry(Self, String) -> Result[Unit, ActionRuntimeError]
+pub fn ActionRuntime::set_driving(Self, Bool) -> Result[Unit, ActionRuntimeError]
+pub fn ActionRuntime::skip_retry(Self, String) -> Result[Unit, ActionRuntimeError]
+pub fn ActionRuntime::status(Self, String) -> ActionStatus?
+pub fn ActionRuntime::tracked_count(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ActionRuntimeError {
+  InvalidCapacity(Int32)
+  DuplicateAction(String)
+  CapacityExceeded(Int32)
+  ActionNotFound(String)
+  InvalidTransition(String, ActionStatus, ActionStatus)
+  DrivingBlocked(String, BlockingType)
+  ActionBlocked(String)
+}
+pub fn ActionRuntimeError::message(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ActionStatus {
+  Waiting
+  Initializing
+  Running
+  Paused
+  Finished
+  Failed
+  Retriable
+}
+pub fn ActionStatus::is_active(Self) -> Bool
+pub fn ActionStatus::is_terminal(Self) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub(all) struct AllowedDeviationXY {

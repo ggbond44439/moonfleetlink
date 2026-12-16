@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.0 - 2026-12-16
+
+### Added
+
+- Stateful `ActionRuntime` with VDA 5050 `NONE`, `SINGLE`, `SOFT` and `HARD`
+  blocking policies.
+- Action states from `WAITING` through `INITIALIZING`, `RUNNING`, `PAUSED`,
+  `FINISHED`, `FAILED` and `RETRIABLE`.
+- Ready-action planning, driving interlocks, pause/resume, retry/skip-retry,
+  cancellation and terminal cleanup.
+- Failure result code and description tracking.
+- Blocking policy CLI reference and runnable action runtime example.
+
 ## 0.4.0 - 2026-12-16
 
 ### Added

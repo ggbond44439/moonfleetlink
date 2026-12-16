@@ -24,6 +24,7 @@ fn usage() -> String {
     #|moonfleetlink topics
     #|moonfleetlink order <order-message-json>
     #|moonfleetlink instant <instant-actions-message-json>
+    #|moonfleetlink blocking-types
   )
 }
 
@@ -185,6 +186,14 @@ pub fn run_cli(args : Array[String]) -> CliOutput {
           }
           Err(error) => cli_error(error.message())
         }
+      }
+    "blocking-types" =>
+      if args.length() != 1 {
+        cli_error("blocking-types does not accept arguments")
+      } else {
+        cli_ok(
+          "NONE driving=true parallel=true\nSINGLE driving=true parallel=false\nSOFT driving=false parallel=true\nHARD driving=false parallel=false",
+        )
       }
     other => cli_error("unknown command '\{other}'\n\{usage()}")
   }

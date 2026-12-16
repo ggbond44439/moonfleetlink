@@ -50,6 +50,9 @@ jobs:
       - name: Run instant actions example
         run: moon run examples/instant_actions
 
+      - name: Run action runtime example
+        run: moon run examples/action_runtime
+
       - name: CLI smoke test
         run: |
           moon run cmd/main -- topics
