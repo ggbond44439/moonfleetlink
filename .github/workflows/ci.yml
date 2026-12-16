@@ -44,6 +44,9 @@ jobs:
       - name: Run order graph example
         run: moon run examples/order_graph
 
+      - name: Run order lifecycle example
+        run: moon run examples/order_lifecycle
+
       - name: CLI smoke test
         run: |
           moon run cmd/main -- topics

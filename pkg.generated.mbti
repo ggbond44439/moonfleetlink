@@ -128,6 +128,24 @@ pub fn NodePosition::from_json(@json.Json) -> Result[Self, VdaError]
 pub fn NodePosition::to_json(Self) -> @json.Json
 
 #derive(Eq, @debug.Debug)
+pub(all) struct OrderAcceptance {
+  order_id : String
+  previous_update_id : UInt32?
+  accepted_update_id : UInt32
+  decision_node_id : String
+  decision_sequence_id : UInt32
+  replaced_horizon : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct OrderCancellation {
+  order_id : String
+  kept_update_id : UInt32
+  decision_node_id : String
+  decision_sequence_id : UInt32
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) struct OrderEdge {
   edge_id : String
   sequence_id : UInt32
@@ -148,6 +166,49 @@ pub(all) struct OrderEdge {
 }
 pub fn OrderEdge::from_json(@json.Json) -> Result[Self, VdaError]
 pub fn OrderEdge::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct OrderLifecycle {
+  mut state : OrderLifecycleState
+  mut current_order : VdaOrder?
+  mut last_order_id : String?
+  mut last_update_id : UInt32?
+  mut last_canceled_order_id : String?
+  mut current_decision_point : OrderNode?
+}
+pub fn OrderLifecycle::accept(Self, VdaOrder) -> Result[OrderAcceptance, OrderLifecycleError]
+pub fn OrderLifecycle::cancel(Self, String?) -> Result[OrderCancellation, OrderLifecycleError]
+pub fn OrderLifecycle::complete(Self, String) -> Result[Unit, OrderLifecycleError]
+pub fn OrderLifecycle::current_order(Self) -> VdaOrder?
+pub fn OrderLifecycle::decision_point(Self) -> OrderNode?
+pub fn OrderLifecycle::new() -> Self
+pub fn OrderLifecycle::state(Self) -> OrderLifecycleState
+
+#derive(Eq, @debug.Debug)
+pub(all) enum OrderLifecycleError {
+  ActiveOrderConflict(String)
+  NewOrderUpdateMustBeZero(UInt32)
+  DuplicateUpdate(String, UInt32)
+  DeprecatedUpdate(String, UInt32, UInt32)
+  NonSequentialUpdate(String, UInt32, UInt32)
+  UpdateFollowingCancel(String)
+  DecisionPointMismatch(String, UInt32)
+  DecisionPointChanged(String, UInt32)
+  NoActiveOrder
+  NoOrderToCancel
+  CancelOrderMismatch(String, String)
+  CompletionOrderMismatch(String, String)
+}
+pub fn OrderLifecycleError::message(Self) -> String
+pub fn OrderLifecycleError::reason_code(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum OrderLifecycleState {
+  Idle
+  Active
+  Completed
+  Canceled
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) struct OrderNode {

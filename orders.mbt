@@ -45,13 +45,18 @@ fn validate_order_graph(order : VdaOrder) -> Unit raise VdaFailure {
   if edge_count != node_count && edge_count != node_count - 1 {
     refuse(InvalidGraph("nodes and edges must alternate"))
   }
+  let first_node_sequence = order.nodes[0].sequence_id
+  if order.order_update_id == 0U && first_node_sequence != 0U {
+    refuse(InvalidGraph("node sequenceId must be 0, 2, 4, ..."))
+  }
   let action_ids : Map[String, Unit] = Map([])
   let mut horizon_seen = false
   for index in 0..<node_count {
     let node = order.nodes[index]
-    let expected_node_sequence : UInt32 = (index * 2).reinterpret_as_uint()
+    let expected_node_sequence : UInt32 = first_node_sequence +
+      (index * 2).reinterpret_as_uint()
     if node.sequence_id != expected_node_sequence {
-      refuse(InvalidGraph("node sequenceId must be 0, 2, 4, ..."))
+      refuse(InvalidGraph("node sequenceId values must increase by 2"))
     }
     if index == 0 && !node.released {
       refuse(InvalidGraph("the first node must be released"))
@@ -66,13 +71,17 @@ fn validate_order_graph(order : VdaOrder) -> Unit raise VdaFailure {
     validate_order_actions(node.actions, action_ids)
     if index < edge_count {
       let edge = order.edges[index]
-      let expected_edge_sequence : UInt32 = (index * 2 + 1).reinterpret_as_uint()
+      let expected_edge_sequence : UInt32 = first_node_sequence +
+        (index * 2 + 1).reinterpret_as_uint()
       if edge.sequence_id != expected_edge_sequence {
-        refuse(InvalidGraph("edge sequenceId must be 1, 3, 5, ..."))
+        refuse(InvalidGraph("edge sequenceId must follow its preceding node"))
       }
       if edge.released {
         if horizon_seen {
           refuse(InvalidGraph("released items cannot follow the horizon"))
+        }
+        if index + 1 < node_count && !order.nodes[index + 1].released {
+          refuse(InvalidGraph("a released edge must lead to a released node"))
         }
       } else {
         horizon_seen = true

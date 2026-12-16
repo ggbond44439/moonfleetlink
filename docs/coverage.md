@@ -1,4 +1,4 @@
-# Stage 1-2 coverage
+# Stage 1-3 coverage
 
 MoonFleetLink stage 1 implements the shared VDA 5050 3.0.1 wire foundation.
 It does not yet implement order or state payload schemas.
@@ -63,7 +63,24 @@ The graph validator requires:
   control-point/degree count;
 - positive control-point weights and valid orientation/deviation ranges.
 
-## Out of scope for stages 1-2
+## Order lifecycle
+
+`OrderLifecycle` tracks whether a robot is idle, active, completed or canceled.
+Initial orders require update ID 0. A stitching update must:
+
+- keep the same order ID;
+- use the immediately next update ID;
+- start at the current decision node;
+- preserve the decision node ID, sequence ID, position, actions and parameters;
+- preserve or extend the released base;
+- replace the horizon only after the unchanged decision point.
+
+Duplicate, deprecated, skipped and post-cancellation updates are rejected with
+distinct reason codes. Cancellation preserves the last order/update identifiers
+for diagnostics, while completion clears the active order and permits a new
+order.
+
+## Out of scope for stages 1-3
 
 - Order, state, action, zone, factsheet and visualization payload models;
 - MQTT client or broker implementation;

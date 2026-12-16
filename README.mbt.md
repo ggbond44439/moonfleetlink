@@ -5,7 +5,7 @@ MoonFleetLink 是面向 MoonBit 的 VDA 5050 3.0.1 车队通信与任务状态�
 订单与动作状态机，同时保持 sans-I/O，方便运行在 Wasm、Wasm-GC、JavaScript
 和 Native 后端。
 
-当前完成第 2 阶段：协议基础、主题路由与 Order 图模型。
+当前完成第 3 阶段：协议基础、主题路由、Order 图与订单生命周期。
 
 ## 为什么需要 MoonFleetLink
 
@@ -45,6 +45,17 @@ MoonBit API 中。
 - 节点/边动作阻塞类型 `NONE`、`SINGLE`、`SOFT`、`HARD`；
 - `base_end_sequence` 用于快速定位已释放基础段的末尾；
 - `order` CLI 审计命令和 order graph 示例。
+
+## 第 3 阶段新增能力
+
+- `OrderLifecycle` 状态机：`Idle`、`Active`、`Completed`、`Canceled`；
+- 新单必须从 `orderUpdateId = 0` 开始；
+- 更新必须从当前决策节点开始，且节点 ID、序列号和完整元数据不得改变；
+- 更新号必须严格递增，重复、过期和跳号更新分别拒绝；
+- horizon 可在更新中替换，base 可向新决策节点扩展；
+- 订单完成和取消操作；
+- 取消后保留订单标识并拒绝同订单后续更新；
+- 输出稳定 reason code 和可读诊断信息。
 
 ## Topic 模型
 
@@ -128,11 +139,12 @@ moon run cmd/main -- order '<order-message-json>'
 ```text
 moon run examples/topic_routing
 moon run examples/order_graph
+moon run examples/order_lifecycle
 ```
 
 ## 当前阶段边界
 
-当前已实现协议基础与订单图。订单更新生命周期、即时动作执行、机器人状态、
+当前已实现协议基础、订单图和订单生命周期。即时动作执行、机器人状态、
 连接监督、事实表、区域集和可视化将在后续阶段实现。
 
 MoonFleetLink 不实现 MQTT Broker、路径规划、VRP、冲突搜索或机器人运动控制。
@@ -149,6 +161,7 @@ moon test --target js
 moon build
 moon run examples/topic_routing
 moon run examples/order_graph
+moon run examples/order_lifecycle
 moon package --list
 ```
 

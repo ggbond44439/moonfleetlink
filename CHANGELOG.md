@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.0 - 2026-12-16
+
+### Added
+
+- Stateful `OrderLifecycle` for new orders, stitching updates, completion and
+  cancellation.
+- Decision-point checks that preserve released base nodes and prevent changed
+  stitching metadata.
+- Explicit rejection reasons for duplicate, deprecated, non-sequential,
+  mismatched and post-cancellation updates.
+- Stable VDA-style reason codes and diagnostic messages.
+- Order lifecycle example and expanded graph validation.
+
 ## 0.2.0 - 2026-12-16
 
 ### Added

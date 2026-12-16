@@ -82,7 +82,7 @@ test "order graph enforces contiguous node and edge sequence ids" {
     decode_order(body),
     Err(
       @moonfleetlink.VdaError::InvalidGraph(
-        "node sequenceId must be 0, 2, 4, ...",
+        "node sequenceId values must increase by 2",
       ),
     ),
   )
