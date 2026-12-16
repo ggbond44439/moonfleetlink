@@ -260,3 +260,50 @@ pub fn validate_vda_timestamp(value : String) -> Result[Unit, VdaError] {
   }
   Ok(())
 }
+
+///|
+/// Converts a validated VDA 5050 UTC timestamp to Unix epoch milliseconds.
+/// The strict `YYYY-MM-DDTHH:mm:ss.fffZ` profile makes deterministic duration
+/// calculations possible without relying on a host clock API.
+pub fn vda_timestamp_to_unix_ms(value : String) -> Result[Int64, VdaError] {
+  match validate_vda_timestamp(value) {
+    Ok(_) => ()
+    Err(error) => return Err(error)
+  }
+  let year = parse_two_digits(value, 0) * 100 + parse_two_digits(value, 2)
+  let month = parse_two_digits(value, 5)
+  let day = parse_two_digits(value, 8)
+  let hour = parse_two_digits(value, 11)
+  let minute = parse_two_digits(value, 14)
+  let second = parse_two_digits(value, 17)
+  let millis = ascii_digit(value.code_unit_at(20)) * 100 +
+    ascii_digit(value.code_unit_at(21)) * 10 +
+    ascii_digit(value.code_unit_at(22))
+  let mut days : Int64 = 0
+  if year >= 1970 {
+    for current in 1970..<year {
+      if is_leap_year(current) {
+        days = days + 366
+      } else {
+        days = days + 365
+      }
+    }
+  } else {
+    for current in year..<1970 {
+      if is_leap_year(current) {
+        days = days - 366
+      } else {
+        days = days - 365
+      }
+    }
+  }
+  for current in 1..<month {
+    days = days + days_in_month(year, current).to_int64()
+  }
+  days = days + (day - 1).to_int64()
+  let seconds = days * 86_400L +
+    hour.to_int64() * 3_600L +
+    minute.to_int64() * 60L +
+    second.to_int64()
+  Ok(seconds * 1_000L + millis.to_int64())
+}

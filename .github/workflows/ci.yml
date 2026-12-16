@@ -74,6 +74,9 @@ jobs:
       - name: Run unified runtime example
         run: moon run examples/runtime_plan
 
+      - name: Run fleet monitor example
+        run: moon run examples/fleet_monitor
+
       - name: CLI smoke test
         run: |
           moon run cmd/main -- topics

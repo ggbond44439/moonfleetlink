@@ -5,8 +5,8 @@ MoonFleetLink 是面向 MoonBit 的 VDA 5050 3.0.1 车队通信与任务状态�
 订单与动作状态机，同时保持 sans-I/O，方便运行在 Wasm、Wasm-GC、JavaScript
 和 Native 后端。
 
-当前完成第 12 阶段：协议核心、运行时状态、地图可视化、请求授权和统一
-sans-I/O 运行时。
+当前完成第 13 阶段：协议核心、运行时状态、地图可视化、请求授权、统一
+sans-I/O 运行时和多机器人状态影子监控。
 
 ## 为什么需要 MoonFleetLink
 
@@ -159,6 +159,17 @@ MoonBit API 中。
 - 订单取消和完成时的跨组件状态协调；
 - `runtime_plan` 综合示例。
 
+## 第 13 阶段新增能力
+
+- `FleetMonitor` 多机器人状态影子，按厂商与序列号管理最新状态和连接；
+- 状态/连接时间戳与 `headerId` 单调性保护，拒绝回退和重复更新；
+- 可配置的状态陈旧阈值和低电量阈值；
+- Offline、Hibernating、Stale、EmergencyStop、SafetyStop、Error、Charging、
+  Busy、Idle 健康分级；
+- 在线率、活动订单、行驶、充电、错误、动作、低电量、平均/最低电量聚合；
+- 车队监控 JSON 输出以及 VDA 时间戳到 Unix 毫秒的确定性转换；
+- `fleet_monitor` 示例。
+
 ## Topic 模型
 
 默认 Topic 格式：
@@ -260,13 +271,14 @@ moon run examples/zone_runtime
 moon run examples/visualization_shared_path
 moon run examples/request_response
 moon run examples/runtime_plan
+moon run examples/fleet_monitor
 ```
 
 ## 当前阶段边界
 
 当前已实现协议基础、订单、即时动作、动作执行、机器人状态、连接监督、
-Factsheet 能力匹配、区域集、可视化共享路径、请求授权机制和统一
-sans-I/O 运行时。
+Factsheet 能力匹配、区域集、可视化共享路径、请求授权机制、统一
+sans-I/O 运行时和多机器人车队监控。
 
 MoonFleetLink 不实现 MQTT Broker、路径规划、VRP、冲突搜索或机器人运动控制。
 
@@ -292,6 +304,7 @@ moon run examples/zone_runtime
 moon run examples/visualization_shared_path
 moon run examples/request_response
 moon run examples/runtime_plan
+moon run examples/fleet_monitor
 moon package --list
 ```
 

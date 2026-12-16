@@ -17,6 +17,8 @@ pub fn validate_serial_number(String, limits? : ProtocolLimits) -> Result[Unit, 
 
 pub fn validate_vda_timestamp(String) -> Result[Unit, VdaError]
 
+pub fn vda_timestamp_to_unix_ms(String) -> Result[Int64, VdaError]
+
 // Errors
 
 // Types and methods
@@ -349,6 +351,117 @@ pub(all) struct FactsheetProtocolLimits {
   visualization_interval : Double?
 }
 pub fn FactsheetProtocolLimits::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FleetAggregateReport {
+  generated_at : String
+  total_robots : Int32
+  online_robots : Int32
+  offline_robots : Int32
+  hibernating_robots : Int32
+  stale_robots : Int32
+  busy_robots : Int32
+  idle_robots : Int32
+  active_orders : Int32
+  driving_robots : Int32
+  charging_robots : Int32
+  robots_with_errors : Int32
+  critical_robots : Int32
+  emergency_stop_robots : Int32
+  low_battery_robots : Int32
+  active_actions : Int32
+  failed_actions : Int32
+  average_state_of_charge : Double?
+  minimum_state_of_charge : Double?
+  robots : Array[FleetRobotSummary]
+}
+pub fn FleetAggregateReport::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) enum FleetHealth {
+  Unknown
+  Offline
+  Hibernating
+  Stale
+  EmergencyStop
+  SafetyStop
+  Error
+  Charging
+  Busy
+  Idle
+}
+pub fn FleetHealth::name(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FleetMonitor {
+  stale_after_ms : Int64?
+  low_battery_percent : Double
+  mut robots : Map[String, FleetRobotShadow]
+  mut order : Array[String]
+}
+pub fn FleetMonitor::new(stale_after_ms? : Int64?, low_battery_percent? : Double) -> Result[Self, FleetMonitorError]
+pub fn FleetMonitor::remove(Self, RobotIdentity) -> Bool
+pub fn FleetMonitor::report(Self, String) -> Result[FleetAggregateReport, FleetMonitorError]
+pub fn FleetMonitor::robot_count(Self) -> Int32
+pub fn FleetMonitor::shadow(Self, RobotIdentity) -> FleetRobotShadow?
+pub fn FleetMonitor::update_connection(Self, ConnectionStateMessage) -> Result[FleetRobotShadow, FleetMonitorError]
+pub fn FleetMonitor::update_state(Self, RobotStateMessage) -> Result[FleetRobotShadow, FleetMonitorError]
+
+#derive(Eq, @debug.Debug)
+pub(all) enum FleetMonitorError {
+  InvalidStaleThreshold(Int64)
+  InvalidBatteryThreshold(Double)
+  InvalidTimestamp(String)
+  StateValidation(VdaError)
+  StateOutOfOrder(String, String, String)
+  StateHeaderNotIncreasing(String, UInt32, UInt32)
+  ConnectionOutOfOrder(String, String, String)
+  ConnectionHeaderNotIncreasing(String, UInt32, UInt32)
+}
+pub fn FleetMonitorError::message(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FleetRobotShadow {
+  identity : RobotIdentity
+  mut state : RobotStateMessage?
+  mut connection : ConnectionStateMessage?
+  mut state_updates : UInt32
+  mut connection_updates : UInt32
+}
+pub fn FleetRobotShadow::connection_timestamp(Self) -> String?
+pub fn FleetRobotShadow::key(Self) -> String
+pub fn FleetRobotShadow::state_timestamp(Self) -> String?
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FleetRobotSummary {
+  robot_id : String
+  identity : RobotIdentity
+  connection : VdaConnectionState?
+  connection_online : Bool
+  state_stale : Bool
+  connection_stale : Bool
+  order_id : String?
+  active_order : Bool
+  operating_mode : OperatingMode?
+  accepts_orders : Bool
+  driving : Bool
+  paused : Bool
+  state_of_charge : Double?
+  charging : Bool
+  battery_health : UInt32?
+  active_actions : Int32
+  failed_actions : Int32
+  error_count : Int32
+  worst_error : ErrorLevel?
+  emergency_stop : Bool
+  field_violation : Bool
+  state_updates : UInt32
+  connection_updates : UInt32
+  last_state_timestamp : String?
+  last_connection_timestamp : String?
+  health : FleetHealth
+}
+pub fn FleetRobotSummary::to_json(Self) -> @json.Json
 
 #derive(Eq, @debug.Debug)
 pub(all) struct HeaderSequence {

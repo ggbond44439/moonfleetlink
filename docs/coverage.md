@@ -1,4 +1,4 @@
-# Stage 1-12 coverage
+# Stage 1-13 coverage
 
 MoonFleetLink stage 1 implements the shared VDA 5050 3.0.1 wire foundation.
 It does not yet implement order or state payload schemas.
@@ -226,8 +226,31 @@ The runtime coordinates:
 - request registration, response correlation and lease expiration;
 - zone-set installation/activation, state storage and visualization tracking.
 
+## Fleet state shadows and monitoring
+
+`FleetMonitor` maintains the latest `RobotStateMessage` and
+`ConnectionStateMessage` for every manufacturer/serial pair. State updates are
+validated and must move forward by timestamp; equal timestamps require a
+strictly greater state `headerId`. Connections use equivalent per-topic
+ordering.
+
+Reports classify each robot as `UNKNOWN`, `OFFLINE`, `HIBERNATING`, `STALE`,
+`EMERGENCY_STOP`, `SAFETY_STOP`, `ERROR`, `CHARGING`, `BUSY` or `IDLE` and
+aggregate:
+
+- online, offline and hibernating counts;
+- stale state/connection counts using a deterministic clock supplied by the
+  caller;
+- active orders, driving, charging and active/failed actions;
+- warning/critical error totals and emergency-stop counts;
+- low-battery robots, plus average and minimum state of charge.
+
+Strict VDA timestamps can be converted to Unix epoch milliseconds, allowing
+duration and freshness calculations without a host clock dependency.
+
 ## Deliberately out of scope
 
 - concrete MQTT client or broker implementation;
 - message serialization transport or clock scheduling;
+- MQTT broker-side persistence or long-term time-series storage;
 - route planning, fleet scheduling, collision search or robot motion control.

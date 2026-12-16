@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.13.0 - 2026-12-16
+
+### Added
+
+- `FleetMonitor` state shadows keyed by manufacturer and serial number.
+- Monotonic state and connection ingestion with timestamp and header-ID
+  regression protection.
+- Configurable stale-state and low-battery thresholds.
+- Per-robot health classification for offline, hibernating, stale, emergency,
+  safety, error, charging, busy and idle conditions.
+- Fleet-wide online, order, driving, charging, error, action, battery and
+  staleness aggregates with deterministic JSON serialization.
+- VDA timestamp to Unix-millisecond conversion and runnable fleet monitor
+  example.
+
 ## 0.12.0 - 2026-12-16
 
 ### Added
