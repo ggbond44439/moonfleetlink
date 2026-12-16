@@ -5,7 +5,7 @@ MoonFleetLink 是面向 MoonBit 的 VDA 5050 3.0.1 车队通信与任务状态�
 订单与动作状态机，同时保持 sans-I/O，方便运行在 Wasm、Wasm-GC、JavaScript
 和 Native 后端。
 
-当前完成第 1 阶段：协议基础与主题路由。
+当前完成第 2 阶段：协议基础、主题路由与 Order 图模型。
 
 ## 为什么需要 MoonFleetLink
 
@@ -33,6 +33,18 @@ MoonBit API 中。
 - 按 Topic 独立维护 Header ID 序列；
 - Header、Topic 与身份字段的 UTF-8 字节上限；
 - CLI、示例、26 项测试和跨后端 CI。
+
+## 第 2 阶段新增能力
+
+- `VdaOrder` 完整 JSON 编解码；
+- 节点、边、节点位置、动作、动作参数和 NURBS 轨迹模型；
+- 走廊宽度、参考点、释放要求和丢失释放行为；
+- 节点/边交替与 `0,2,4...` / `1,3,5...` 序列连续性检查；
+- released base 必须先于 horizon，且不能出现 horizon 后重新 released；
+- 全订单 `actionId` 唯一性和动作参数键唯一性检查；
+- 节点/边动作阻塞类型 `NONE`、`SINGLE`、`SOFT`、`HARD`；
+- `base_end_sequence` 用于快速定位已释放基础段的末尾；
+- `order` CLI 审计命令和 order graph 示例。
 
 ## Topic 模型
 
@@ -93,6 +105,14 @@ assert_eq(sequence.next(route), 0U)
 assert_eq(sequence.next(route), 1U)
 ```
 
+解析和验证订单图：
+
+```moonbit nocheck
+let order = @moonfleetlink.VdaOrder::from_json(message).unwrap()
+assert_eq(order.nodes[0].sequence_id, 0U)
+assert_eq(order.base_end_sequence(), Some(0U))
+```
+
 ## CLI
 
 ```text
@@ -100,18 +120,20 @@ moon run cmd/main -- topics
 moon run cmd/main -- topic vda5050 3 KIT 0001 order
 moon run cmd/main -- topic-parse vda5050/v3/KIT/0001/state
 moon run cmd/main -- header '<message-json>'
+moon run cmd/main -- order '<order-message-json>'
 ```
 
 ## 示例
 
 ```text
 moon run examples/topic_routing
+moon run examples/order_graph
 ```
 
 ## 当前阶段边界
 
-第 1 阶段只实现协议基础。订单、动作、状态、区域集、事实表和可视化 payload
-将在后续阶段实现。
+当前已实现协议基础与订单图。订单更新生命周期、即时动作执行、机器人状态、
+连接监督、事实表、区域集和可视化将在后续阶段实现。
 
 MoonFleetLink 不实现 MQTT Broker、路径规划、VRP、冲突搜索或机器人运动控制。
 
@@ -126,6 +148,7 @@ moon test --target wasm-gc
 moon test --target js
 moon build
 moon run examples/topic_routing
+moon run examples/order_graph
 moon package --list
 ```
 

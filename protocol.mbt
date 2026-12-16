@@ -85,6 +85,8 @@ pub(all) enum VdaError {
   InvalidField(String)
   IdentityMismatch(String, String)
   MajorVersionMismatch(UInt32, UInt32)
+  InvalidGraph(String)
+  DuplicateActionId(String)
 }
 
 ///|
@@ -110,6 +112,8 @@ pub fn VdaError::message(self : VdaError) -> String {
       "robot identity mismatch: expected '\{expected}', got '\{actual}'"
     MajorVersionMismatch(topic, header) =>
       "topic major version v\{topic} does not match header version \{header}"
+    InvalidGraph(reason) => "invalid VDA 5050 order graph: \{reason}"
+    DuplicateActionId(id) => "duplicate actionId '\{id}' in order"
   }
 }
 

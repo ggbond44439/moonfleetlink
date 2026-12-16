@@ -1,4 +1,4 @@
-# Stage 1 coverage
+# Stage 1-2 coverage
 
 MoonFleetLink stage 1 implements the shared VDA 5050 3.0.1 wire foundation.
 It does not yet implement order or state payload schemas.
@@ -43,7 +43,27 @@ serial components reject MQTT delimiters, wildcards and reserved `$` topics.
 Serial numbers follow the VDA alphabet: ASCII letters, digits, `_`, `.`, `:`
 and `-`.
 
-## Out of scope for stage 1
+## Order graph
+
+- VDA Order JSON with embedded protocol header;
+- nodes, edges, action parameters, positions, trajectories and corridors;
+- release flags for base and horizon;
+- graph structure validation before the order enters a scheduler or robot.
+
+The graph validator requires:
+
+- at least one node;
+- nodes and edges to alternate;
+- node sequence IDs `0, 2, 4, ...` and edge sequence IDs `1, 3, 5, ...`;
+- the first node to be released;
+- released items to precede all horizon items;
+- action IDs to be unique across the complete order;
+- action parameter keys to be unique within each action;
+- NURBS knots in `[0, 1]`, in nondecreasing order and matching the expected
+  control-point/degree count;
+- positive control-point weights and valid orientation/deviation ranges.
+
+## Out of scope for stages 1-2
 
 - Order, state, action, zone, factsheet and visualization payload models;
 - MQTT client or broker implementation;

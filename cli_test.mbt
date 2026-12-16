@@ -41,3 +41,20 @@ test "CLI lists all topics and rejects malformed input" {
   assert_eq(invalid.exit_code, 2)
   assert_true(invalid.stderr.contains("unknown VDA 5050 topic"))
 }
+
+///|
+test "CLI audits a valid order graph" {
+  let output = @moonfleetlink.run_cli([
+    "order", "{\"headerId\":1,\"timestamp\":\"2026-12-16T01:02:03.004Z\",\"version\":\"3.0.1\",\"manufacturer\":\"KIT\",\"serialNumber\":\"0001\",\"orderId\":\"order-7\",\"orderUpdateId\":2,\"nodes\":[{\"nodeId\":\"n0\",\"sequenceId\":0,\"released\":true,\"actions\":[]},{\"nodeId\":\"n2\",\"sequenceId\":2,\"released\":false,\"actions\":[]}],\"edges\":[{\"edgeId\":\"e1\",\"sequenceId\":1,\"released\":false,\"actions\":[]}]}",
+  ])
+  assert_eq(output.exit_code, 0)
+  assert_eq(
+    output.stdout,
+    "order_id=order-7 update=2 nodes=2 edges=1 base_end=0",
+  )
+  let invalid = @moonfleetlink.run_cli([
+    "order", "{\"headerId\":1,\"timestamp\":\"2026-12-16T01:02:03.004Z\",\"version\":\"3.0.1\",\"manufacturer\":\"KIT\",\"serialNumber\":\"0001\",\"orderId\":\"bad\",\"orderUpdateId\":0,\"nodes\":[],\"edges\":[]}",
+  ])
+  assert_eq(invalid.exit_code, 2)
+  assert_true(invalid.stderr.contains("requires at least one node"))
+}

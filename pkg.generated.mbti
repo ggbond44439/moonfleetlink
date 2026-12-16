@@ -20,10 +20,70 @@ pub fn validate_vda_timestamp(String) -> Result[Unit, VdaError]
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct ActionParameter {
+  key : String
+  value : @json.Json
+}
+pub fn ActionParameter::from_json(@json.Json) -> Result[Self, VdaError]
+pub fn ActionParameter::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AllowedDeviationXY {
+  a : Double
+  b : Double
+  theta : Double
+}
+pub fn AllowedDeviationXY::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) enum BlockingType {
+  NoBlocking
+  Single
+  Soft
+  Hard
+}
+
 pub(all) struct CliOutput {
   stdout : String
   stderr : String
   exit_code : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ControlPoint {
+  x : Double
+  y : Double
+  weight : Double
+}
+pub fn ControlPoint::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Corridor {
+  left_width : Double
+  right_width : Double
+  corridor_reference_point : CorridorReferencePoint?
+  release_required : Bool
+  release_loss_behavior : CorridorReleaseLossBehavior
+}
+pub fn Corridor::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) enum CorridorReferencePoint {
+  KinematicCenter
+  Contour
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum CorridorReleaseLossBehavior {
+  Stop
+  Return
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum EdgeOrientationType {
+  Global
+  Tangential
 }
 
 #derive(Eq, @debug.Debug)
@@ -54,6 +114,52 @@ pub fn MessageTopic::publisher(Self) -> TopicPublisher
 pub fn MessageTopic::qos(Self) -> QosLevel
 pub fn MessageTopic::schema_name(Self) -> String
 pub fn MessageTopic::subscriber(Self) -> TopicSubscriber
+
+#derive(Eq, @debug.Debug)
+pub(all) struct NodePosition {
+  x : Double
+  y : Double
+  theta : Double?
+  allowed_deviation_xy : AllowedDeviationXY?
+  allowed_deviation_theta : Double?
+  map_id : String
+}
+pub fn NodePosition::from_json(@json.Json) -> Result[Self, VdaError]
+pub fn NodePosition::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct OrderEdge {
+  edge_id : String
+  sequence_id : UInt32
+  edge_descriptor : String?
+  released : Bool
+  maximum_speed : Double?
+  maximum_mobile_robot_height : Double?
+  minimum_load_handling_device_height : Double?
+  orientation : Double?
+  orientation_type : EdgeOrientationType?
+  direction : String?
+  reach_orientation_before_entering : Bool
+  maximum_rotation_speed : Double?
+  trajectory : Trajectory?
+  length : Double?
+  corridor : Corridor?
+  actions : Array[VdaAction]
+}
+pub fn OrderEdge::from_json(@json.Json) -> Result[Self, VdaError]
+pub fn OrderEdge::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct OrderNode {
+  node_id : String
+  sequence_id : UInt32
+  node_descriptor : String?
+  released : Bool
+  position : NodePosition?
+  actions : Array[VdaAction]
+}
+pub fn OrderNode::from_json(@json.Json) -> Result[Self, VdaError]
+pub fn OrderNode::to_json(Self) -> @json.Json
 
 #derive(Eq, @debug.Debug)
 pub(all) struct ProtocolHeader {
@@ -118,6 +224,27 @@ pub(all) enum TopicSubscriber {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) struct Trajectory {
+  degree : UInt32
+  knot_vector : Array[Double]?
+  control_points : Array[ControlPoint]
+}
+pub fn Trajectory::from_json(@json.Json) -> Result[Self, VdaError]
+pub fn Trajectory::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct VdaAction {
+  action_type : String
+  action_id : String
+  action_descriptor : String?
+  blocking_type : BlockingType
+  action_parameters : Array[ActionParameter]
+  retriable : Bool
+}
+pub fn VdaAction::from_json(@json.Json) -> Result[Self, VdaError]
+pub fn VdaAction::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
 pub(all) enum VdaError {
   InvalidLimits(String)
   InvalidHeaderId
@@ -134,8 +261,25 @@ pub(all) enum VdaError {
   InvalidField(String)
   IdentityMismatch(String, String)
   MajorVersionMismatch(UInt32, UInt32)
+  InvalidGraph(String)
+  DuplicateActionId(String)
 }
 pub fn VdaError::message(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct VdaOrder {
+  header : ProtocolHeader
+  order_id : String
+  order_update_id : UInt32
+  order_description : String?
+  nodes : Array[OrderNode]
+  edges : Array[OrderEdge]
+}
+pub fn VdaOrder::base_end_sequence(Self) -> UInt32?
+pub fn VdaOrder::from_json(@json.Json, limits? : ProtocolLimits) -> Result[Self, VdaError]
+pub fn VdaOrder::new(ProtocolHeader, String, UInt32, String?, Array[OrderNode], Array[OrderEdge]) -> Result[Self, VdaError]
+pub fn VdaOrder::to_json(Self) -> @json.Json
+pub fn VdaOrder::validate(Self) -> Result[Unit, VdaError]
 
 #derive(Eq, @debug.Debug)
 pub(all) struct VdaVersion {

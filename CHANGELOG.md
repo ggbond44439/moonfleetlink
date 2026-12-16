@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.0 - 2026-12-16
+
+### Added
+
+- Typed VDA 5050 Order graph models for nodes, edges, actions, parameters,
+  positions, trajectories and corridors.
+- Order JSON codecs that merge the common protocol header into the message.
+- Graph validation for node/edge alternation, contiguous even/odd sequence IDs,
+  released base/horizon ordering and unique action IDs.
+- NURBS trajectory validation for degree, control points, weights and knot
+  vectors.
+- CLI `order` auditing and a runnable order graph example.
+
 ## 0.1.0 - 2026-12-13
 
 ### Added

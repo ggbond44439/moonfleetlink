@@ -22,6 +22,7 @@ fn usage() -> String {
     #|moonfleetlink topic <interface> <major-version> <manufacturer> <serial> <topic>
     #|moonfleetlink topic-parse <full-topic>
     #|moonfleetlink topics
+    #|moonfleetlink order <order-message-json>
   )
 }
 
@@ -144,6 +145,26 @@ pub fn run_cli(args : Array[String]) -> CliOutput {
           "\{topic.name()} publisher=\{publisher_name(topic.publisher())} subscriber=\{subscriber_name(topic.subscriber())} qos=\{qos_name(topic.qos())} mandatory=\{topic.mandatory()}"
         })
         cli_ok(lines.join("\n"))
+      }
+    "order" =>
+      if args.length() != 2 {
+        cli_error("order expects exactly one JSON message")
+      } else {
+        let value = @json.parse(args[1], max_nesting_depth=128) catch {
+          _ => return cli_error("order input is not valid JSON")
+        }
+        match VdaOrder::from_json(value) {
+          Ok(order) => {
+            let base_end = match order.base_end_sequence() {
+              Some(value) => value.to_string()
+              None => "none"
+            }
+            cli_ok(
+              "order_id=\{order.order_id} update=\{order.order_update_id} nodes=\{order.nodes.length()} edges=\{order.edges.length()} base_end=\{base_end}",
+            )
+          }
+          Err(error) => cli_error(error.message())
+        }
       }
     other => cli_error("unknown command '\{other}'\n\{usage()}")
   }
