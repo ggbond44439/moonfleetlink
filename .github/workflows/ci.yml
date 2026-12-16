@@ -71,6 +71,9 @@ jobs:
       - name: Run request response example
         run: moon run examples/request_response
 
+      - name: Run unified runtime example
+        run: moon run examples/runtime_plan
+
       - name: CLI smoke test
         run: |
           moon run cmd/main -- topics

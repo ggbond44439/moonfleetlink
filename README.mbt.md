@@ -5,7 +5,8 @@ MoonFleetLink 是面向 MoonBit 的 VDA 5050 3.0.1 车队通信与任务状态�
 订单与动作状态机，同时保持 sans-I/O，方便运行在 Wasm、Wasm-GC、JavaScript
 和 Native 后端。
 
-当前完成第 11 阶段：协议核心、运行时状态、地图可视化与请求授权闭环。
+当前完成第 12 阶段：协议核心、运行时状态、地图可视化、请求授权和统一
+sans-I/O 运行时。
 
 ## 为什么需要 MoonFleetLink
 
@@ -148,6 +149,16 @@ MoonBit API 中。
 - 批量响应关联、请求完成移除和非法状态转移诊断；
 - `responses` CLI 与 request response 示例。
 
+## 第 12 阶段新增能力
+
+- 统一 `VdaRuntime`，以 sans-I/O 方式托管连接、订单、动作、请求、区域集、
+  可视化与机器人状态；
+- 对所有机器人域入站消息执行 Header 身份一致性检查；
+- 订单容量预检、Factsheet 兼容门禁、重复动作识别与 ready action 规划；
+- 订单、即时动作、响应、lease 过期、区域集、状态与可视化的统一入口；
+- 订单取消和完成时的跨组件状态协调；
+- `runtime_plan` 综合示例。
+
 ## Topic 模型
 
 默认 Topic 格式：
@@ -248,12 +259,14 @@ moon run examples/factsheet_match
 moon run examples/zone_runtime
 moon run examples/visualization_shared_path
 moon run examples/request_response
+moon run examples/runtime_plan
 ```
 
 ## 当前阶段边界
 
 当前已实现协议基础、订单、即时动作、动作执行、机器人状态、连接监督、
-Factsheet 能力匹配、区域集、可视化共享路径和请求授权机制。
+Factsheet 能力匹配、区域集、可视化共享路径、请求授权机制和统一
+sans-I/O 运行时。
 
 MoonFleetLink 不实现 MQTT Broker、路径规划、VRP、冲突搜索或机器人运动控制。
 
@@ -278,6 +291,7 @@ moon run examples/factsheet_match
 moon run examples/zone_runtime
 moon run examples/visualization_shared_path
 moon run examples/request_response
+moon run examples/runtime_plan
 moon package --list
 ```
 

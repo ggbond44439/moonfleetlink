@@ -841,6 +841,44 @@ pub(all) struct RobotVelocity {
 pub fn RobotVelocity::to_json(Self) -> @json.Json
 
 #derive(Eq, @debug.Debug)
+pub(all) enum RuntimeAction {
+  Connection(ConnectionAction)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RuntimeCancellation {
+  cancellation : OrderCancellation
+  failed_actions : Array[String]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RuntimeError {
+  IdentityMismatch(String, String)
+  InvalidOrder(OrderLifecycleError)
+  InvalidAction(ActionRuntimeError)
+  InvalidRequest(RequestCorrelationError)
+  InvalidZone(ZoneRuntimeError)
+  IncompatibleOrder(CapabilityReport)
+  IncompatibleInstantActions(CapabilityReport)
+  Visualization(VisualizationError)
+  CapacityCheckFailed
+}
+pub fn RuntimeError::message(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RuntimeInstantResult {
+  admitted_actions : Array[String]
+  ready_actions : Array[String]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RuntimeOrderResult {
+  acceptance : OrderAcceptance
+  admitted_actions : Array[String]
+  ready_actions : Array[String]
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) struct SafetyState {
   active_emergency_stop : EmergencyStop
   field_violation : Bool
@@ -962,6 +1000,37 @@ pub(all) struct VdaResponse {
   lease_expiry : String?
 }
 pub fn VdaResponse::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct VdaRuntime {
+  identity : RobotIdentity
+  mut connection : ConnectionSupervisor
+  mut orders : OrderLifecycle
+  mut actions : ActionRuntime
+  mut requests : RequestTracker
+  mut zones : ZoneRuntime
+  mut visualizations : VisualizationTracker
+  factsheet : FactsheetMessage?
+  mut latest_state : RobotStateMessage?
+}
+pub fn VdaRuntime::activate_zone_set(Self, String, String) -> Result[Unit, RuntimeError]
+pub fn VdaRuntime::apply_responses(Self, ResponsesMessage, String) -> Result[Array[RequestOutcome], RuntimeError]
+pub fn VdaRuntime::apply_visualization(Self, VisualizationMessage) -> Result[VisualizationView, RuntimeError]
+pub fn VdaRuntime::begin_action(Self, String) -> Result[Unit, RuntimeError]
+pub fn VdaRuntime::cancel_order(Self, String?) -> Result[RuntimeCancellation, RuntimeError]
+pub fn VdaRuntime::complete_order(Self, String) -> Result[Int32, RuntimeError]
+pub fn VdaRuntime::expire_requests(Self, String) -> Result[Array[String], RuntimeError]
+pub fn VdaRuntime::finish_action(Self, String) -> Result[Unit, RuntimeError]
+pub fn VdaRuntime::install_zone_set(Self, ZoneSetMessage) -> Result[Bool, RuntimeError]
+pub fn VdaRuntime::mark_action_running(Self, String) -> Result[Unit, RuntimeError]
+pub fn VdaRuntime::new(RobotIdentity, ConnectionRetryPolicy, Int32, factsheet? : FactsheetMessage?) -> Result[Self, RuntimeError]
+pub fn VdaRuntime::process_connection(Self, ConnectionEvent) -> Array[RuntimeAction]
+pub fn VdaRuntime::ready_actions(Self) -> Array[String]
+pub fn VdaRuntime::register_request(Self, String) -> Result[Unit, RuntimeError]
+pub fn VdaRuntime::set_driving(Self, Bool) -> Result[Unit, RuntimeError]
+pub fn VdaRuntime::submit_instant_actions(Self, InstantActionsMessage) -> Result[RuntimeInstantResult, RuntimeError]
+pub fn VdaRuntime::submit_order(Self, VdaOrder) -> Result[RuntimeOrderResult, RuntimeError]
+pub fn VdaRuntime::update_state(Self, RobotStateMessage) -> Result[Unit, RuntimeError]
 
 #derive(Eq, @debug.Debug)
 pub(all) struct VdaVersion {

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.12.0 - 2026-12-16
+
+### Added
+
+- Unified sans-I/O `VdaRuntime` that owns connection, order, action, request,
+  zone, visualization and state components behind one deterministic API.
+- Identity checks on every inbound robot-scoped message.
+- Capacity-checked order admission, optional factsheet compatibility gates,
+  duplicate protocol admission and ready-action planning.
+- Unified response correlation, lease expiry, zone activation, visualization
+  updates and order cancellation/completion.
+- Runnable `runtime_plan` example integrating five protocol subsystems.
+
 ## 0.11.0 - 2026-12-16
 
 ### Added
