@@ -68,6 +68,9 @@ jobs:
       - name: Run visualization shared path example
         run: moon run examples/visualization_shared_path
 
+      - name: Run request response example
+        run: moon run examples/request_response
+
       - name: CLI smoke test
         run: |
           moon run cmd/main -- topics

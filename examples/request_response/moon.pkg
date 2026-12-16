@@ -1,0 +1,6 @@
+import {
+  "ggbond44439/moonfleetlink",
+  "moonbitlang/core/json",
+}
+
+pkgtype(kind: "executable")

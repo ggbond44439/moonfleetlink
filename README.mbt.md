@@ -5,7 +5,7 @@ MoonFleetLink 是面向 MoonBit 的 VDA 5050 3.0.1 车队通信与任务状态�
 订单与动作状态机，同时保持 sans-I/O，方便运行在 Wasm、Wasm-GC、JavaScript
 和 Native 后端。
 
-当前完成第 10 阶段：协议核心、运行时状态与地图可视化统一模型。
+当前完成第 11 阶段：协议核心、运行时状态、地图可视化与请求授权闭环。
 
 ## 为什么需要 MoonFleetLink
 
@@ -139,6 +139,15 @@ MoonBit API 中。
 - `VisualizationTracker` 对缺失状态、陈旧引用和跨机器人身份拒绝；
 - `visualization` CLI 和共享路径示例。
 
+## 第 11 阶段新增能力
+
+- `ResponsesMessage` 和 `GRANTED`、`QUEUED`、`REVOKED`、`REJECTED`；
+- 请求 ID 唯一性与 grant-only lease 约束；
+- `RequestTracker` 的 Requested/Queued/Granted/Revoked/Expired 状态；
+- 首次授权、排队、lease 续期、撤销、拒绝和过期清理；
+- 批量响应关联、请求完成移除和非法状态转移诊断；
+- `responses` CLI 与 request response 示例。
+
 ## Topic 模型
 
 默认 Topic 格式：
@@ -222,6 +231,7 @@ moon run cmd/main -- operating-modes
 moon run cmd/main -- factsheet '<factsheet-json>'
 moon run cmd/main -- zone '<zone-set-json>'
 moon run cmd/main -- visualization '<visualization-json>'
+moon run cmd/main -- responses '<responses-json>'
 ```
 
 ## 示例
@@ -237,12 +247,13 @@ moon run examples/connection_lifecycle
 moon run examples/factsheet_match
 moon run examples/zone_runtime
 moon run examples/visualization_shared_path
+moon run examples/request_response
 ```
 
 ## 当前阶段边界
 
 当前已实现协议基础、订单、即时动作、动作执行、机器人状态、连接监督、
-Factsheet 能力匹配、区域集和可视化共享路径。
+Factsheet 能力匹配、区域集、可视化共享路径和请求授权机制。
 
 MoonFleetLink 不实现 MQTT Broker、路径规划、VRP、冲突搜索或机器人运动控制。
 
@@ -266,6 +277,7 @@ moon run examples/connection_lifecycle
 moon run examples/factsheet_match
 moon run examples/zone_runtime
 moon run examples/visualization_shared_path
+moon run examples/request_response
 moon package --list
 ```
 

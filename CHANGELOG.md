@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.11.0 - 2026-12-16
+
+### Added
+
+- Typed VDA Responses messages for GRANTED, QUEUED, REVOKED and REJECTED
+  decisions.
+- Lease expiry validation and grant-only lease fields.
+- Deterministic request tracker with Requested, Queued, Granted, Revoked and
+  Expired states.
+- Lease extension checks, response-batch correlation, explicit completion and
+  expiration cleanup.
+- `responses` CLI audit command and request lifecycle example.
+
 ## 0.10.0 - 2026-12-16
 
 ### Added

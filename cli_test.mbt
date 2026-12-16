@@ -143,3 +143,12 @@ test "CLI summarizes visualization path and position data" {
     "reference=13 planned_points=2 waypoints=1 positioned=true",
   )
 }
+
+///|
+test "CLI audits response grants and lease decisions" {
+  let output = @moonfleetlink.run_cli([
+    "responses", "{\"headerId\":1,\"timestamp\":\"2026-12-16T12:00:00.000Z\",\"version\":\"3.0.1\",\"manufacturer\":\"KIT\",\"serialNumber\":\"0001\",\"responses\":[{\"requestId\":\"r1\",\"grantType\":\"GRANTED\",\"leaseExpiry\":\"2026-12-16T12:01:00.000Z\"},{\"requestId\":\"r2\",\"grantType\":\"QUEUED\"}]}",
+  ])
+  assert_eq(output.exit_code, 0)
+  assert_eq(output.stdout, "responses=2 grants=1")
+}

@@ -1,4 +1,4 @@
-# Stage 1-10 coverage
+# Stage 1-11 coverage
 
 MoonFleetLink stage 1 implements the shared VDA 5050 3.0.1 wire foundation.
 It does not yet implement order or state payload schemas.
@@ -198,6 +198,17 @@ action plans.
 accepted only when its reference header ID matches the latest state and both
 messages describe the same manufacturer and serial number. Position and
 velocity fall back to the referenced state when omitted from the visualization.
+
+## Request and response correlation
+
+`ResponsesMessage` carries unique request IDs and one of four fleet-control
+decisions. `leaseExpiry` is valid only on `GRANTED` responses and uses the
+strict VDA UTC timestamp format.
+
+`RequestTracker` moves a request through `Requested`, `Queued`, `Granted`,
+`Revoked` and `Expired` states. A granted lease may only be extended to a later
+timestamp. Rejection removes the request; revocation and expiry keep it for
+release-loss handling until the application calls `complete`.
 
 ## Deliberately out of scope
 

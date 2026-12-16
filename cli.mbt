@@ -31,6 +31,7 @@ fn usage() -> String {
     #|moonfleetlink factsheet <factsheet-json>
     #|moonfleetlink zone <zone-set-json>
     #|moonfleetlink visualization <visualization-json>
+    #|moonfleetlink responses <responses-json>
   )
 }
 
@@ -297,6 +298,23 @@ pub fn run_cli(args : Array[String]) -> CliOutput {
             cli_ok(
               "reference=\{message.reference_state_header_id} planned_points=\{planned} waypoints=\{waypoints} positioned=\{message.mobile_robot_position is Some(_)}",
             )
+          }
+          Err(error) => cli_error(error.message())
+        }
+      }
+    "responses" =>
+      if args.length() != 2 {
+        cli_error("responses expects exactly one JSON message")
+      } else {
+        let value = @json.parse(args[1], max_nesting_depth=128) catch {
+          _ => return cli_error("responses input is not valid JSON")
+        }
+        match ResponsesMessage::from_json(value) {
+          Ok(message) => {
+            let grants = message.responses
+              .filter(fn(response) { response.grant_type == Granted })
+              .length()
+            cli_ok("responses=\{message.responses.length()} grants=\{grants}")
           }
           Err(error) => cli_error(error.message())
         }

@@ -683,11 +683,86 @@ pub(all) enum QosLevel {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) enum RequestCorrelationError {
+  DuplicateRequest(String)
+  UnknownRequest(String)
+  InvalidNowTimestamp
+  InvalidTransition(String, RequestStatus, String)
+  LeaseExpired(String, String)
+  LeaseNotExtended(String, String, String)
+  LeaseExtensionRequired(String)
+}
+pub fn RequestCorrelationError::message(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RequestOutcome {
+  request_id : String
+  previous_status : RequestStatus
+  outcome : RequestOutcomeKind
+  lease_expiry : String?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RequestOutcomeKind {
+  Granted
+  LeaseExtended
+  Queued
+  Revoked
+  Expired
+  Rejected
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RequestRecord {
+  request_id : String
+  mut status : RequestStatus
+  mut lease_expiry : String?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RequestStatus {
+  Requested
+  Queued
+  Granted
+  Revoked
+  Expired
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RequestTracker {
+  mut records : Array[RequestRecord]
+}
+pub fn RequestTracker::apply_message(Self, ResponsesMessage, String) -> Result[Array[RequestOutcome], RequestCorrelationError]
+pub fn RequestTracker::apply_response(Self, VdaResponse, String) -> Result[RequestOutcome, RequestCorrelationError]
+pub fn RequestTracker::complete(Self, String) -> Bool
+pub fn RequestTracker::expire_leases(Self, String) -> Result[Array[String], RequestCorrelationError]
+pub fn RequestTracker::new() -> Self
+pub fn RequestTracker::register(Self, String) -> Result[Unit, RequestCorrelationError]
+pub fn RequestTracker::status(Self, String) -> RequestStatus?
+pub fn RequestTracker::tracked_count(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
 pub(all) struct RequiredCapabilityAction {
   action_type : String
   scope : ActionScope
   blocking_type : BlockingType?
 }
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ResponseGrantType {
+  Granted
+  Queued
+  Revoked
+  Rejected
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ResponsesMessage {
+  header : ProtocolHeader
+  responses : Array[VdaResponse]
+}
+pub fn ResponsesMessage::from_json(@json.Json, limits? : ProtocolLimits) -> Result[Self, VdaError]
+pub fn ResponsesMessage::to_json(Self) -> @json.Json
 
 #derive(Eq, @debug.Debug)
 pub(all) struct RobotError {
@@ -879,6 +954,14 @@ pub fn VdaOrder::from_json(@json.Json, limits? : ProtocolLimits) -> Result[Self,
 pub fn VdaOrder::new(ProtocolHeader, String, UInt32, String?, Array[OrderNode], Array[OrderEdge]) -> Result[Self, VdaError]
 pub fn VdaOrder::to_json(Self) -> @json.Json
 pub fn VdaOrder::validate(Self) -> Result[Unit, VdaError]
+
+#derive(Eq, @debug.Debug)
+pub(all) struct VdaResponse {
+  request_id : String
+  grant_type : ResponseGrantType
+  lease_expiry : String?
+}
+pub fn VdaResponse::to_json(Self) -> @json.Json
 
 #derive(Eq, @debug.Debug)
 pub(all) struct VdaVersion {
