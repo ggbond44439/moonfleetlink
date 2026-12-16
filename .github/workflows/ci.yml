@@ -83,6 +83,9 @@ jobs:
       - name: Run conformance audit example
         run: moon run examples/conformance_audit
 
+      - name: Run two-sided simulator example
+        run: moon run examples/two_sided_simulator
+
       - name: CLI smoke test
         run: |
           moon run cmd/main -- topics

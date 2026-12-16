@@ -15,6 +15,8 @@ pub fn canonicalize_protocol_message(MessageTopic, @json.Json, limits? : Protoco
 
 pub fn protocol_coverage() -> Array[ProtocolCoverageRow]
 
+pub fn reference_delivery_scenario() -> Result[ReferenceScenarioReport, SimulationError]
+
 pub fn run_cli(Array[String]) -> CliOutput
 
 pub fn validate_manufacturer(String, limits? : ProtocolLimits) -> Result[Unit, VdaError]
@@ -863,6 +865,20 @@ pub(all) enum QosLevel {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) struct ReferenceScenarioReport {
+  order_id : String
+  published_states : Int32
+  completed_actions : Int32
+  granted_requests : Int32
+  active_zone_sets : Int32
+  journal_entries : Int32
+  final_order_state : OrderLifecycleState
+  fleet_total : Int32
+  fleet_online : Int32
+  replay_equal : Bool
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) enum RequestCorrelationError {
   DuplicateRequest(String)
   UnknownRequest(String)
@@ -1160,6 +1176,16 @@ pub fn SessionSnapshot::diff(Self, Self) -> SessionDiff
 pub fn SessionSnapshot::to_json(Self) -> @json.Json
 
 #derive(Eq, @debug.Debug)
+pub(all) enum SimulationError {
+  Runtime(RuntimeError)
+  Fleet(FleetMonitorError)
+  Journal(JournalError)
+  Protocol(VdaError)
+  IdentityMismatch(String, String)
+}
+pub fn SimulationError::message(Self) -> String
+
+#derive(Eq, @debug.Debug)
 pub(all) enum TopicPublisher {
   FleetControl
   MobileRobot
@@ -1193,6 +1219,32 @@ pub(all) struct Trajectory {
 }
 pub fn Trajectory::from_json(@json.Json) -> Result[Self, VdaError]
 pub fn Trajectory::to_json(Self) -> @json.Json
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TwoSidedSimulator {
+  identity : RobotIdentity
+  mut robot : VdaRuntime
+  mut fleet : FleetMonitor
+  mut journal : SessionJournal
+  robot_headers : HeaderSequence
+  fleet_headers : HeaderSequence
+  mut instant_action_ids : Map[String, Unit]
+  mut latest_state : RobotStateMessage?
+}
+pub fn TwoSidedSimulator::apply_responses(Self, ResponsesMessage) -> Result[Array[RequestOutcome], SimulationError]
+pub fn TwoSidedSimulator::begin_action(Self, String) -> Result[Unit, SimulationError]
+pub fn TwoSidedSimulator::cancel_order(Self, String?) -> Result[RuntimeCancellation, SimulationError]
+pub fn TwoSidedSimulator::complete_order(Self, String) -> Result[Int32, SimulationError]
+pub fn TwoSidedSimulator::dispatch_instant_actions(Self, InstantActionsMessage) -> Result[RuntimeInstantResult, SimulationError]
+pub fn TwoSidedSimulator::dispatch_order(Self, VdaOrder) -> Result[RuntimeOrderResult, SimulationError]
+pub fn TwoSidedSimulator::finish_action(Self, String) -> Result[Unit, SimulationError]
+pub fn TwoSidedSimulator::install_zone_set(Self, ZoneSetMessage) -> Result[Bool, SimulationError]
+pub fn TwoSidedSimulator::mark_action_running(Self, String) -> Result[Unit, SimulationError]
+pub fn TwoSidedSimulator::new(RobotIdentity, ConnectionRetryPolicy, Int32, journal_capacity? : Int32, stale_after_ms? : Int64?) -> Result[Self, SimulationError]
+pub fn TwoSidedSimulator::publish_connection(Self, String, VdaConnectionState) -> Result[ConnectionStateMessage, SimulationError]
+pub fn TwoSidedSimulator::publish_state(Self, String, driving? : Bool, paused? : Bool, state_of_charge? : Double, charging? : Bool, position? : RobotPosition?, velocity? : RobotVelocity?) -> Result[RobotStateMessage, SimulationError]
+pub fn TwoSidedSimulator::publish_visualization(Self, String, RobotPosition) -> Result[VisualizationMessage, SimulationError]
+pub fn TwoSidedSimulator::register_request(Self, String) -> Result[Unit, SimulationError]
 
 #derive(Eq, @debug.Debug)
 pub(all) struct TypeSpecification {

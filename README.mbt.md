@@ -5,8 +5,9 @@ MoonFleetLink 是面向 MoonBit 的 VDA 5050 3.0.1 车队通信与任务状态�
 订单与动作状态机，同时保持 sans-I/O，方便运行在 Wasm、Wasm-GC、JavaScript
 和 Native 后端。
 
-当前完成第 15 阶段：协议核心、运行时状态、地图可视化、请求授权、统一
-sans-I/O 运行时、多机器人状态影子监控、确定性会话回放和协议一致性审计。
+全部 16 个阶段已完成：协议核心、运行时状态、地图可视化、请求授权、统一
+sans-I/O 运行时、多机器人状态影子监控、确定性会话回放、协议一致性审计和
+调度端/机器人端闭环模拟。
 
 ## 为什么需要 MoonFleetLink
 
@@ -190,6 +191,18 @@ MoonBit API 中。
 - `integration <manufacturer> <serial>` 一次生成八类 Topic 联调清单；
 - 八类消息全量一致性测试和 `conformance_audit` 示例。
 
+## 第 16 阶段新增能力
+
+- `TwoSidedSimulator` 双端闭环：机器人运行时、车队影子、Header 序列与双向日志；
+- 连接、订单、即时动作、响应、区域集、状态和可视化模拟操作；
+- 日志容量预检，避免在日志溢出时提前修改运行时状态；
+- `reference_delivery_scenario()` 端到端交付场景，覆盖全部协议闭环；
+- 场景结束后自动执行两次日志回放并验证快照完全一致；
+- 337 项 MoonBit 测试，覆盖公共 Header、必填字段、领域约束、规范化、
+  Topic、时间戳、Header ID 和枚举边界；
+- 发布、迁移和厂商互操作文档；
+- `two_sided_simulator` 示例。
+
 ## Topic 模型
 
 默认 Topic 格式：
@@ -298,17 +311,21 @@ moon run examples/runtime_plan
 moon run examples/fleet_monitor
 moon run examples/session_replay
 moon run examples/conformance_audit
+moon run examples/two_sided_simulator
 ```
 
 ## 当前阶段边界
 
 当前已实现协议基础、订单、即时动作、动作执行、机器人状态、连接监督、
 Factsheet 能力匹配、区域集、可视化共享路径、请求授权机制、统一
-sans-I/O 运行时、多机器人车队监控、确定性会话回放和协议一致性审计。
+sans-I/O 运行时、多机器人车队监控、确定性会话回放、协议一致性审计和
+双端闭环模拟。
 
 MoonFleetLink 不实现 MQTT Broker、路径规划、VRP、冲突搜索或机器人运动控制。
 
 ## 测试
+
+当前共 337 项 MoonBit 测试，并在 Wasm、Wasm-GC、JavaScript 后端保持一致。
 
 ```text
 moon fmt --check
@@ -333,11 +350,15 @@ moon run examples/runtime_plan
 moon run examples/fleet_monitor
 moon run examples/session_replay
 moon run examples/conformance_audit
+moon run examples/two_sided_simulator
 moon package --list
 ```
 
 更细覆盖见 [docs/coverage.md](docs/coverage.md)，阶段规划见
-[docs/roadmap.md](docs/roadmap.md)。
+[docs/roadmap.md](docs/roadmap.md)，发布流程见
+[docs/release.md](docs/release.md)，升级说明见
+[docs/migration.md](docs/migration.md)，厂商联调见
+[docs/interoperability.md](docs/interoperability.md)。
 
 ## License
 

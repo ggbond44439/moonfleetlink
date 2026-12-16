@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.16.0 - 2026-12-16
+
+### Added
+
+- `TwoSidedSimulator` joining robot runtime, fleet shadow, header sequences and
+  bidirectional session journal into one closed-loop harness.
+- Connection, order, instant-action, response, zone-set, state and
+  visualization simulation operations with journal-capacity preflight.
+- End-to-end reference delivery scenario covering all protocol loops and
+  deterministic replay verification.
+- 200+ additional hardening tests for common headers, required fields, domain
+  invariants, canonicalization, topics, timestamps, header IDs and enums.
+- Release, migration and vendor interoperability documentation.
+
+### Quality
+
+- 337 MoonBit tests passing across Wasm, Wasm-GC and JavaScript.
+
 ## 0.15.0 - 2026-12-16
 
 ### Added

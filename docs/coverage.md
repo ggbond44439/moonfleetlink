@@ -1,4 +1,4 @@
-# Stage 1-15 coverage
+# Stage 1-16 coverage
 
 MoonFleetLink stage 1 implements the shared VDA 5050 3.0.1 wire foundation.
 It does not yet implement order or state payload schemas.
@@ -284,6 +284,30 @@ topics and their required fields. The CLI exposes this matrix through:
 - `integration <manufacturer> <serial>` for generated MQTT routes, ownership,
   QoS and schemas used during vendor onboarding.
 
+## Two-sided simulation and release hardening
+
+`TwoSidedSimulator` owns a robot `VdaRuntime`, a `FleetMonitor`, independent
+robot/fleet `HeaderSequence` instances and a bidirectional `SessionJournal`.
+It publishes connection and state telemetry, dispatches orders and instant
+actions, correlates responses, installs and activates zone sets, publishes
+visualizations and executes/completes actions. Journal capacity is checked
+before each mutating operation so overflow does not leave partially updated
+state.
+
+`reference_delivery_scenario()` runs a deterministic closed loop across
+connection, order, action execution, telemetry, response grant, zone
+activation, visualization and completion. It replays the captured journal
+twice and verifies that both snapshots are identical.
+
+The stage 16 hardening suite brings the total to 337 MoonBit tests. It covers:
+
+- all common header fields on all eight topics;
+- required topic fields and invalid value types;
+- identity, timestamp, version, manufacturer and serial guards;
+- order, action, state, zone, response and visualization domain invariants;
+- canonical CLI idempotence for all eight topics;
+- topic parsing, timestamp boundaries, uint32 header boundaries and enums.
+
 ## Deliberately out of scope
 
 - concrete MQTT client or broker implementation;
@@ -292,4 +316,5 @@ topics and their required fields. The CLI exposes this matrix through:
 - wall-clock-based background replay scheduling;
 - network-level vendor test harnesses; integration output prepares routes and
   conformance checks but does not open broker connections;
+- physical robot timing, collision simulation or kinetic models;
 - route planning, fleet scheduling, collision search or robot motion control.
