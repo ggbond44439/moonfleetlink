@@ -78,6 +78,9 @@ test "CLI documents the four VDA action blocking policies" {
   let output = @moonfleetlink.run_cli(["blocking-types"])
   assert_eq(output.exit_code, 0)
   assert_eq(output.stdout.split("\n").collect().length(), 4)
+  assert_true(output.stdout.contains("NONE driving=true parallel=true"))
+  assert_true(output.stdout.contains("SINGLE driving=true parallel=false"))
+  assert_true(output.stdout.contains("SOFT driving=false parallel=true"))
   assert_true(output.stdout.contains("HARD driving=false parallel=false"))
 }
 

@@ -34,6 +34,8 @@ pub fn vda_timestamp_to_unix_ms(String) -> Result[Int64, VdaError]
 pub(all) struct ActionExecution {
   action : VdaAction
   mut status : ActionStatus
+  mut released : Bool
+  order_id : String?
   mut result_description : String?
   mut result_code : String?
 }
@@ -62,6 +64,7 @@ pub(all) struct ActionRuntime {
   mut entries : Array[ActionExecution]
 }
 pub fn ActionRuntime::admit(Self, VdaAction) -> Result[Unit, ActionRuntimeError]
+pub fn ActionRuntime::admit_order_action(Self, VdaAction, Bool, String) -> Result[Unit, ActionRuntimeError]
 pub fn ActionRuntime::begin(Self, String) -> Result[Unit, ActionRuntimeError]
 pub fn ActionRuntime::cancel_all(Self) -> Array[String]
 pub fn ActionRuntime::clear_terminal(Self) -> Int32
@@ -73,12 +76,15 @@ pub fn ActionRuntime::mark_running(Self, String) -> Result[Unit, ActionRuntimeEr
 pub fn ActionRuntime::new(Int32) -> Result[Self, ActionRuntimeError]
 pub fn ActionRuntime::pause(Self, String) -> Result[Unit, ActionRuntimeError]
 pub fn ActionRuntime::ready_actions(Self) -> Array[String]
+pub fn ActionRuntime::release(Self, String) -> Result[Unit, ActionRuntimeError]
+pub fn ActionRuntime::remove_unreleased_order_actions(Self, String, Array[String]) -> Int32
 pub fn ActionRuntime::resume_action(Self, String) -> Result[Unit, ActionRuntimeError]
 pub fn ActionRuntime::retry(Self, String) -> Result[Unit, ActionRuntimeError]
 pub fn ActionRuntime::set_driving(Self, Bool) -> Result[Unit, ActionRuntimeError]
 pub fn ActionRuntime::skip_retry(Self, String) -> Result[Unit, ActionRuntimeError]
 pub fn ActionRuntime::status(Self, String) -> ActionStatus?
 pub fn ActionRuntime::tracked_count(Self) -> Int32
+pub fn ActionRuntime::unreleased_order_action_count(Self, String, Array[String]) -> Int32
 
 #derive(Eq, @debug.Debug)
 pub(all) enum ActionRuntimeError {
@@ -88,6 +94,7 @@ pub(all) enum ActionRuntimeError {
   ActionNotFound(String)
   InvalidTransition(String, ActionStatus, ActionStatus)
   DrivingBlocked(String, BlockingType)
+  ActionNotReleased(String)
   ActionBlocked(String)
 }
 pub fn ActionRuntimeError::message(Self) -> String
@@ -1074,6 +1081,9 @@ pub(all) struct RuntimeInstantResult {
   admitted_actions : Array[String]
   ready_actions : Array[String]
 }
+
+#derive(Eq, @debug.Debug)
+type RuntimeOrderAction
 
 #derive(Eq, @debug.Debug)
 pub(all) struct RuntimeOrderResult {

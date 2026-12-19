@@ -45,6 +45,8 @@ pub fn ActionStatus::parse(value : String) -> ActionStatus? {
 pub(all) struct ActionExecution {
   action : VdaAction
   mut status : ActionStatus
+  mut released : Bool
+  order_id : String?
   mut result_description : String?
   mut result_code : String?
 }
@@ -58,6 +60,7 @@ pub(all) enum ActionRuntimeError {
   ActionNotFound(String)
   InvalidTransition(String, ActionStatus, ActionStatus)
   DrivingBlocked(String, BlockingType)
+  ActionNotReleased(String)
   ActionBlocked(String)
 }
 
@@ -72,6 +75,8 @@ pub fn ActionRuntimeError::message(self : ActionRuntimeError) -> String {
       "action '\{id}' cannot transition from \{status_name(from)} to \{status_name(to)}"
     DrivingBlocked(id, blocking) =>
       "driving is blocked by action '\{id}' with blocking type \{blocking_type_text(blocking)}"
+    ActionNotReleased(id) =>
+      "action '\{id}' is attached to an unreleased node or edge"
     ActionBlocked(id) =>
       "action '\{id}' is blocked by the current action or motion state"
   }
@@ -130,9 +135,36 @@ fn action_index(entries : Array[ActionExecution], action_id : String) -> Int32? 
 }
 
 ///|
-fn active_blocking_action(entries : Array[ActionExecution]) -> ActionExecution? {
+fn active_action(entries : Array[ActionExecution]) -> ActionExecution? {
   for entry in entries {
-    if entry.status.is_active() && entry.action.blocking_type != NoBlocking {
+    if entry.status.is_active() {
+      return Some(entry)
+    }
+  }
+  None
+}
+
+///|
+fn active_parallel_blocker(
+  entries : Array[ActionExecution],
+) -> ActionExecution? {
+  for entry in entries {
+    if entry.status.is_active() &&
+      (
+        entry.action.blocking_type == Single ||
+        entry.action.blocking_type == Hard
+      ) {
+      return Some(entry)
+    }
+  }
+  None
+}
+
+///|
+fn active_driving_blocker(entries : Array[ActionExecution]) -> ActionExecution? {
+  for entry in entries {
+    if entry.status.is_active() &&
+      (entry.action.blocking_type == Soft || entry.action.blocking_type == Hard) {
       return Some(entry)
     }
   }
@@ -142,42 +174,53 @@ fn active_blocking_action(entries : Array[ActionExecution]) -> ActionExecution? 
 ///|
 fn can_start(
   runtime : ActionRuntime,
-  action : VdaAction,
+  entry : ActionExecution,
 ) -> Result[Unit, ActionRuntimeError] {
-  match active_blocking_action(runtime.entries) {
-    Some(active) =>
-      if action.blocking_type == NoBlocking {
-        Ok(())
+  let action = entry.action
+  if !entry.released {
+    return Err(ActionNotReleased(action.action_id))
+  }
+  match action.blocking_type {
+    NoBlocking | Soft =>
+      match active_parallel_blocker(runtime.entries) {
+        Some(active) => return Err(ActionBlocked(active.action.action_id))
+        None => ()
+      }
+    Single | Hard =>
+      match active_action(runtime.entries) {
+        Some(active) => return Err(ActionBlocked(active.action.action_id))
+        None => ()
+      }
+  }
+  match action.blocking_type {
+    Soft | Hard =>
+      if runtime.driving {
+        Err(DrivingBlocked(action.action_id, action.blocking_type))
       } else {
-        Err(ActionBlocked(active.action.action_id))
+        Ok(())
       }
-    None =>
-      match action.blocking_type {
-        Soft | Hard =>
-          if runtime.driving {
-            Err(DrivingBlocked(action.action_id, action.blocking_type))
-          } else {
-            Ok(())
-          }
-        NoBlocking | Single => Ok(())
-      }
+    NoBlocking | Single => Ok(())
   }
 }
 
 ///|
-pub fn ActionRuntime::admit(
-  self : ActionRuntime,
+fn admit_execution(
+  runtime : ActionRuntime,
   action : VdaAction,
+  released : Bool,
+  order_id : String?,
 ) -> Result[Unit, ActionRuntimeError] {
-  if action_index(self.entries, action.action_id) is Some(_) {
+  if action_index(runtime.entries, action.action_id) is Some(_) {
     return Err(DuplicateAction(action.action_id))
   }
-  if self.entries.length() >= self.capacity {
-    return Err(CapacityExceeded(self.capacity))
+  if runtime.entries.length() >= runtime.capacity {
+    return Err(CapacityExceeded(runtime.capacity))
   }
-  self.entries.push({
+  runtime.entries.push({
     action,
     status: Waiting,
+    released,
+    order_id,
     result_description: None,
     result_code: None,
   })
@@ -185,24 +228,89 @@ pub fn ActionRuntime::admit(
 }
 
 ///|
+pub fn ActionRuntime::admit(
+  self : ActionRuntime,
+  action : VdaAction,
+) -> Result[Unit, ActionRuntimeError] {
+  admit_execution(self, action, true, None)
+}
+
+///|
+/// Admits an order action while preserving whether its owning node or edge is
+/// currently released. Unreleased actions are reported as WAITING but cannot
+/// enter the ready plan or start.
+pub fn ActionRuntime::admit_order_action(
+  self : ActionRuntime,
+  action : VdaAction,
+  released : Bool,
+  order_id : String,
+) -> Result[Unit, ActionRuntimeError] {
+  admit_execution(self, action, released, Some(order_id))
+}
+
+///|
+pub fn ActionRuntime::release(
+  self : ActionRuntime,
+  action_id : String,
+) -> Result[Unit, ActionRuntimeError] {
+  let index = match action_index(self.entries, action_id) {
+    Some(index) => index
+    None => return Err(ActionNotFound(action_id))
+  }
+  let entry = self.entries[index]
+  self.entries[index] = { ..entry, released: true, }
+  Ok(())
+}
+
+///|
+pub fn ActionRuntime::remove_unreleased_order_actions(
+  self : ActionRuntime,
+  order_id : String,
+  keep_action_ids : Array[String],
+) -> Int32 {
+  let kept = []
+  let mut removed = 0
+  for entry in self.entries {
+    let stale = entry.status == Waiting &&
+      !entry.released &&
+      entry.order_id == Some(order_id) &&
+      !keep_action_ids.contains(entry.action.action_id)
+    if stale {
+      removed = removed + 1
+    } else {
+      kept.push(entry)
+    }
+  }
+  self.entries = kept
+  removed
+}
+
+///|
+pub fn ActionRuntime::unreleased_order_action_count(
+  self : ActionRuntime,
+  order_id : String,
+  keep_action_ids : Array[String],
+) -> Int32 {
+  let mut count = 0
+  for entry in self.entries {
+    if entry.status == Waiting &&
+      !entry.released &&
+      entry.order_id == Some(order_id) &&
+      !keep_action_ids.contains(entry.action.action_id) {
+      count = count + 1
+    }
+  }
+  count
+}
+
+///|
 pub fn ActionRuntime::ready_actions(self : ActionRuntime) -> Array[String] {
   let ready = []
-  let has_blocking = active_blocking_action(self.entries) is Some(_)
-  let mut selected_blocking = has_blocking
   for entry in self.entries {
     if entry.status == Waiting {
-      match entry.action.blocking_type {
-        NoBlocking => ready.push(entry.action.action_id)
-        Single =>
-          if !selected_blocking {
-            selected_blocking = true
-            ready.push(entry.action.action_id)
-          }
-        Soft | Hard =>
-          if !selected_blocking && !self.driving {
-            selected_blocking = true
-            ready.push(entry.action.action_id)
-          }
+      match can_start(self, entry) {
+        Ok(_) => ready.push(entry.action.action_id)
+        Err(_) => ()
       }
     }
   }
@@ -215,9 +323,8 @@ pub fn ActionRuntime::set_driving(
   driving : Bool,
 ) -> Result[Unit, ActionRuntimeError] {
   if driving {
-    match active_blocking_action(self.entries) {
-      Some(entry) if entry.action.blocking_type == Soft ||
-        entry.action.blocking_type == Hard =>
+    match active_driving_blocker(self.entries) {
+      Some(entry) =>
         return Err(
           DrivingBlocked(entry.action.action_id, entry.action.blocking_type),
         )
@@ -265,7 +372,7 @@ pub fn ActionRuntime::begin(
   if entry.status != Waiting {
     return Err(InvalidTransition(action_id, entry.status, Initializing))
   }
-  match can_start(self, entry.action) {
+  match can_start(self, entry) {
     Ok(_) => ()
     Err(error) => return Err(error)
   }
@@ -288,7 +395,7 @@ pub fn ActionRuntime::mark_running(
     return Err(InvalidTransition(action_id, entry.status, Running))
   }
   if entry.status == Waiting {
-    match can_start(self, entry.action) {
+    match can_start(self, entry) {
       Ok(_) => ()
       Err(error) => return Err(error)
     }
@@ -373,7 +480,7 @@ pub fn ActionRuntime::retry(
   if entry.status != Retriable {
     return Err(InvalidTransition(action_id, entry.status, Initializing))
   }
-  match can_start(self, entry.action) {
+  match can_start(self, entry) {
     Ok(_) => ()
     Err(error) => return Err(error)
   }

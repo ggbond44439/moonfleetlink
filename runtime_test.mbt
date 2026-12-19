@@ -59,6 +59,22 @@ fn runtime_update_order() -> @moonfleetlink.VdaOrder raise {
 }
 
 ///|
+fn runtime_release_initial_order() -> @moonfleetlink.VdaOrder raise {
+  runtime_order(
+    "KIT", "order-release", 0, "{\"nodeId\":\"n0\",\"sequenceId\":0,\"released\":true,\"actions\":[{\"actionType\":\"status\",\"actionId\":\"released-none\",\"blockingType\":\"NONE\"}]},{\"nodeId\":\"n2\",\"sequenceId\":2,\"released\":false,\"actions\":[{\"actionType\":\"pick\",\"actionId\":\"horizon-node\",\"blockingType\":\"HARD\"}]},{\"nodeId\":\"n4\",\"sequenceId\":4,\"released\":false,\"actions\":[{\"actionType\":\"drop\",\"actionId\":\"removed-horizon\",\"blockingType\":\"SOFT\"}]}",
+    "{\"edgeId\":\"e1\",\"sequenceId\":1,\"released\":false,\"actions\":[{\"actionType\":\"move\",\"actionId\":\"horizon-edge\",\"blockingType\":\"SOFT\"}]},{\"edgeId\":\"e3\",\"sequenceId\":3,\"released\":false,\"actions\":[]}",
+  )
+}
+
+///|
+fn runtime_release_update_order() -> @moonfleetlink.VdaOrder raise {
+  runtime_order(
+    "KIT", "order-release", 1, "{\"nodeId\":\"n0\",\"sequenceId\":0,\"released\":true,\"actions\":[{\"actionType\":\"status\",\"actionId\":\"released-none\",\"blockingType\":\"NONE\"}]},{\"nodeId\":\"n2\",\"sequenceId\":2,\"released\":true,\"actions\":[{\"actionType\":\"pick\",\"actionId\":\"horizon-node\",\"blockingType\":\"HARD\"}]},{\"nodeId\":\"n4\",\"sequenceId\":4,\"released\":false,\"actions\":[]}",
+    "{\"edgeId\":\"e1\",\"sequenceId\":1,\"released\":true,\"actions\":[{\"actionType\":\"move\",\"actionId\":\"horizon-edge\",\"blockingType\":\"SOFT\"}]},{\"edgeId\":\"e3\",\"sequenceId\":3,\"released\":false,\"actions\":[]}",
+  )
+}
+
+///|
 test "sans-IO runtime integrates connection orders updates and cancellation" {
   let runtime = runtime()
   assert_eq(
@@ -94,6 +110,64 @@ test "sans-IO runtime integrates connection orders updates and cancellation" {
     runtime.orders.state(),
     @moonfleetlink.OrderLifecycleState::Canceled,
   )
+}
+
+///|
+test "runtime gates ready actions by release and synchronizes order updates" {
+  let runtime = runtime()
+  let initial = runtime.submit_order(runtime_release_initial_order()).unwrap()
+  assert_eq(initial.admitted_actions, [
+    "released-none", "horizon-edge", "horizon-node", "removed-horizon",
+  ])
+  assert_eq(initial.ready_actions, ["released-none"])
+  assert_eq(
+    runtime.begin_action("horizon-node"),
+    Err(
+      @moonfleetlink.RuntimeError::InvalidAction(
+        @moonfleetlink.ActionRuntimeError::ActionNotReleased("horizon-node"),
+      ),
+    ),
+  )
+  assert_eq(
+    runtime.begin_action("horizon-edge"),
+    Err(
+      @moonfleetlink.RuntimeError::InvalidAction(
+        @moonfleetlink.ActionRuntimeError::ActionNotReleased("horizon-edge"),
+      ),
+    ),
+  )
+
+  let updated = runtime.submit_order(runtime_release_update_order()).unwrap()
+  assert_eq(updated.admitted_actions, [])
+  assert_eq(updated.ready_actions, [
+    "released-none", "horizon-edge", "horizon-node",
+  ])
+  assert_eq(runtime.actions.status("removed-horizon"), None)
+  assert_eq(runtime.actions.tracked_count(), 3)
+  assert_eq(runtime.begin_action("horizon-edge"), Ok(()))
+  assert_eq(runtime.ready_actions(), ["released-none"])
+  assert_eq(
+    runtime.begin_action("horizon-node"),
+    Err(
+      @moonfleetlink.RuntimeError::InvalidAction(
+        @moonfleetlink.ActionRuntimeError::ActionBlocked("horizon-edge"),
+      ),
+    ),
+  )
+  assert_eq(runtime.finish_action("horizon-edge"), Ok(()))
+  assert_eq(runtime.begin_action("released-none"), Ok(()))
+  assert_eq(runtime.ready_actions(), [])
+  assert_eq(
+    runtime.begin_action("horizon-node"),
+    Err(
+      @moonfleetlink.RuntimeError::InvalidAction(
+        @moonfleetlink.ActionRuntimeError::ActionBlocked("released-none"),
+      ),
+    ),
+  )
+  assert_eq(runtime.finish_action("released-none"), Ok(()))
+  assert_eq(runtime.ready_actions(), ["horizon-node"])
+  assert_eq(runtime.begin_action("horizon-node"), Ok(()))
 }
 
 ///|

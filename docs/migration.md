@@ -5,6 +5,17 @@ MoonBit API source-oriented while stages are added; minor releases may add
 types, fields and methods, while breaking changes are avoided unless required
 by VDA 5050 3.0.1 validation.
 
+## Upgrading from 0.16.0 to 0.16.1
+
+- Existing order and action APIs remain source compatible.
+- `ActionRuntimeError` adds `ActionNotReleased` for attempts to start an action
+  whose node or edge has not been released.
+- `ActionRuntime::admit_order_action`, `release`, and the horizon cleanup
+  helpers are available for callers implementing custom order schedulers.
+- Code that started `SINGLE` or `HARD` actions alongside active actions must
+  be updated; VDA 5050 requires those blocking types to wait for all active
+  actions to finish.
+
 ## Upgrading from 0.15.x to 0.16.0
 
 - Existing protocol, runtime, fleet and session APIs remain available.

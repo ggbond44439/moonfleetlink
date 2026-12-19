@@ -17,5 +17,6 @@
 - [x] 15. CLI conformance auditing and protocol coverage.
 - [x] 16. Two-sided simulator, end-to-end scenarios and release hardening.
 
-Status: all 16 stages completed. Release 0.16.0 contains 337 tests across
-Wasm, Wasm-GC and JavaScript.
+Status: all 16 stages completed. Release 0.16.1 contains 341 tests across
+Wasm, Wasm-GC and JavaScript, including release-aware action scheduling and
+VDA 5050 blocking-policy regressions.

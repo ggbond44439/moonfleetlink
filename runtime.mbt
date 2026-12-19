@@ -121,17 +121,26 @@ pub fn VdaRuntime::process_connection(
 }
 
 ///|
-fn collect_order_actions(order : VdaOrder) -> Array[VdaAction] {
+#derive(Eq, @debug.Debug)
+struct RuntimeOrderAction {
+  action : VdaAction
+  released : Bool
+}
+
+///|
+fn collect_order_actions(order : VdaOrder) -> Array[RuntimeOrderAction] {
   let actions = []
   let node_count = order.nodes.length()
   let edge_count = order.edges.length()
   for index in 0..<node_count {
-    for action in order.nodes[index].actions {
-      actions.push(action)
+    let node = order.nodes[index]
+    for action in node.actions {
+      actions.push({ action, released: node.released, })
     }
     if index < edge_count {
-      for action in order.edges[index].actions {
-        actions.push(action)
+      let edge = order.edges[index]
+      for action in edge.actions {
+        actions.push({ action, released: edge.released, })
       }
     }
   }
@@ -139,11 +148,14 @@ fn collect_order_actions(order : VdaOrder) -> Array[VdaAction] {
 }
 
 ///|
-fn new_action_count(runtime : VdaRuntime, actions : Array[VdaAction]) -> Int32 {
+fn new_action_count(
+  runtime : VdaRuntime,
+  actions : Array[RuntimeOrderAction],
+) -> Int32 {
   let known : Map[String, Unit] = Map([])
-  for action in actions {
-    if runtime.actions.status(action.action_id) is Some(_) {
-      known.set(action.action_id, ())
+  for binding in actions {
+    if runtime.actions.status(binding.action.action_id) is Some(_) {
+      known.set(binding.action.action_id, ())
     }
   }
   actions.length() - known.length()
@@ -168,7 +180,14 @@ pub fn VdaRuntime::submit_order(
     None => ()
   }
   let order_actions = collect_order_actions(order)
-  if self.actions.tracked_count() + new_action_count(self, order_actions) >
+  let action_ids = order_actions.map(fn(binding) { binding.action.action_id })
+  let stale_horizon = self.actions.unreleased_order_action_count(
+    order.order_id,
+    action_ids,
+  )
+  if self.actions.tracked_count() -
+    stale_horizon +
+    new_action_count(self, order_actions) >
     self.actions.capacity {
     return Err(CapacityCheckFailed)
   }
@@ -176,12 +195,25 @@ pub fn VdaRuntime::submit_order(
     Ok(acceptance) => acceptance
     Err(error) => return Err(InvalidOrder(error))
   }
+  ignore(
+    self.actions.remove_unreleased_order_actions(order.order_id, action_ids),
+  )
   let admitted = []
-  for action in order_actions {
-    if self.actions.status(action.action_id) is None {
-      let action_id = action.action_id
-      match self.actions.admit(action) {
+  for binding in order_actions {
+    let action_id = binding.action.action_id
+    if self.actions.status(action_id) is None {
+      match
+        self.actions.admit_order_action(
+          binding.action,
+          binding.released,
+          order.order_id,
+        ) {
         Ok(_) => admitted.push(action_id)
+        Err(error) => return Err(InvalidAction(error))
+      }
+    } else if binding.released {
+      match self.actions.release(action_id) {
+        Ok(_) => ()
         Err(error) => return Err(InvalidAction(error))
       }
     }
@@ -397,7 +429,14 @@ pub fn VdaRuntime::complete_order(
   order_id : String,
 ) -> Result[Int32, RuntimeError] {
   match self.orders.complete(order_id) {
-    Ok(_) => Ok(self.actions.clear_terminal())
+    Ok(_) => {
+      let removed_horizon = self.actions.remove_unreleased_order_actions(
+        order_id,
+        [],
+      )
+      let cleared = self.actions.clear_terminal()
+      Ok(removed_horizon + cleared)
+    }
     Err(error) => Err(InvalidOrder(error))
   }
 }

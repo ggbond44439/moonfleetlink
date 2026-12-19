@@ -1,7 +1,7 @@
 # Release checklist
 
 MoonFleetLink publishes every completed roadmap stage as its own MoonCakes
-version and GitHub commit. Stage 16 is version `0.16.0`.
+version and GitHub commit. The current release is `0.16.1`.
 
 ## Version policy
 
@@ -27,8 +27,8 @@ moon build
 moon package --list
 ```
 
-Run every example listed in `README.mbt.md`. The stage 16 suite must remain at
-or above 300 tests; this release contains 337.
+Run every example listed in `README.mbt.md`. The suite must remain at or above
+300 tests; this release contains 341.
 
 ## Conformance smoke checks
 

@@ -40,7 +40,7 @@ test "action runtime enforces capacity and unique action ids" {
 }
 
 ///|
-test "NONE actions run in parallel while SINGLE allows driving" {
+test "NONE and SOFT actions run in parallel while SINGLE and HARD wait" {
   let runtime = @moonfleetlink.ActionRuntime::new(8).unwrap()
   ignore(
     runtime.admit(
@@ -57,22 +57,127 @@ test "NONE actions run in parallel while SINGLE allows driving" {
       runtime_action("soft", @moonfleetlink.BlockingType::Soft, false),
     ),
   )
+  ignore(
+    runtime.admit(
+      runtime_action("hard", @moonfleetlink.BlockingType::Hard, false),
+    ),
+  )
   assert_eq(runtime.set_driving(true), Ok(()))
   assert_eq(runtime.ready_actions(), ["none", "single"])
   assert_eq(runtime.begin("none"), Ok(()))
-  assert_eq(runtime.begin("single"), Ok(()))
+  assert_eq(runtime.ready_actions(), [])
+  assert_eq(
+    runtime.begin("single"),
+    Err(@moonfleetlink.ActionRuntimeError::ActionBlocked("none")),
+  )
+  assert_eq(
+    runtime.mark_running("single"),
+    Err(@moonfleetlink.ActionRuntimeError::ActionBlocked("none")),
+  )
+  assert_eq(
+    runtime.begin("hard"),
+    Err(@moonfleetlink.ActionRuntimeError::ActionBlocked("none")),
+  )
+  assert_eq(
+    runtime.mark_running("hard"),
+    Err(@moonfleetlink.ActionRuntimeError::ActionBlocked("none")),
+  )
+  assert_eq(runtime.set_driving(false), Ok(()))
+  assert_eq(runtime.ready_actions(), ["soft"])
+  assert_eq(runtime.begin("soft"), Ok(()))
   assert_eq(
     runtime.status("none"),
     Some(@moonfleetlink.ActionStatus::Initializing),
   )
   assert_eq(
-    runtime.status("single"),
+    runtime.status("soft"),
     Some(@moonfleetlink.ActionStatus::Initializing),
+  )
+}
+
+///|
+test "active SINGLE blocks every other action while allowing driving" {
+  let runtime = @moonfleetlink.ActionRuntime::new(8).unwrap()
+  ignore(
+    runtime.admit(
+      runtime_action("single", @moonfleetlink.BlockingType::Single, false),
+    ),
+  )
+  ignore(
+    runtime.admit(
+      runtime_action("none", @moonfleetlink.BlockingType::NoBlocking, false),
+    ),
+  )
+  ignore(
+    runtime.admit(
+      runtime_action("soft", @moonfleetlink.BlockingType::Soft, false),
+    ),
+  )
+  assert_eq(runtime.set_driving(true), Ok(()))
+  assert_eq(runtime.begin("single"), Ok(()))
+  assert_eq(runtime.ready_actions(), [])
+  assert_eq(
+    runtime.begin("none"),
+    Err(@moonfleetlink.ActionRuntimeError::ActionBlocked("single")),
   )
   assert_eq(
     runtime.begin("soft"),
     Err(@moonfleetlink.ActionRuntimeError::ActionBlocked("single")),
   )
+}
+
+///|
+test "active HARD blocks NONE and prevents driving" {
+  let runtime = @moonfleetlink.ActionRuntime::new(8).unwrap()
+  ignore(
+    runtime.admit(
+      runtime_action("hard", @moonfleetlink.BlockingType::Hard, false),
+    ),
+  )
+  ignore(
+    runtime.admit(
+      runtime_action("none", @moonfleetlink.BlockingType::NoBlocking, false),
+    ),
+  )
+  assert_eq(runtime.begin("hard"), Ok(()))
+  assert_eq(runtime.ready_actions(), [])
+  assert_eq(
+    runtime.begin("none"),
+    Err(@moonfleetlink.ActionRuntimeError::ActionBlocked("hard")),
+  )
+  assert_eq(
+    runtime.set_driving(true),
+    Err(
+      @moonfleetlink.ActionRuntimeError::DrivingBlocked(
+        "hard",
+        @moonfleetlink.BlockingType::Hard,
+      ),
+    ),
+  )
+}
+
+///|
+test "unreleased order actions remain waiting until explicitly released" {
+  let runtime = @moonfleetlink.ActionRuntime::new(8).unwrap()
+  ignore(
+    runtime.admit_order_action(
+      runtime_action("horizon", @moonfleetlink.BlockingType::NoBlocking, false),
+      false,
+      "order-1",
+    ),
+  )
+  assert_eq(runtime.ready_actions(), [])
+  assert_eq(
+    runtime.begin("horizon"),
+    Err(@moonfleetlink.ActionRuntimeError::ActionNotReleased("horizon")),
+  )
+  assert_eq(
+    runtime.mark_running("horizon"),
+    Err(@moonfleetlink.ActionRuntimeError::ActionNotReleased("horizon")),
+  )
+  assert_eq(runtime.release("horizon"), Ok(()))
+  assert_eq(runtime.ready_actions(), ["horizon"])
+  assert_eq(runtime.begin("horizon"), Ok(()))
 }
 
 ///|

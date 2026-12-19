@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.16.1 - 2026-12-19
+
+### Fixed
+
+- Order actions now retain node/edge release state and only released actions
+  can appear in `ready_actions` or start.
+- Order updates synchronize newly released horizon actions and prune removed
+  unreleased horizon actions.
+- Blocking semantics now follow VDA 5050: `NONE`/`SOFT` permit parallel
+  actions, while `SINGLE`/`HARD` require all active actions to finish first.
+- A `HARD` or `SINGLE` action can no longer start while a `NONE` action is
+  `INITIALIZING`, `RUNNING` or `PAUSED`.
+- Added explicit `ActionNotReleased` diagnostics and regression tests for
+  release and blocking constraints.
+
 ## 0.16.0 - 2026-12-16
 
 ### Added

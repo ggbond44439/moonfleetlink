@@ -97,16 +97,32 @@ Additional vendor parameters remain allowed where VDA 5050 permits them.
 
 `ActionRuntime` applies the blocking policy while scheduling actions:
 
-| Blocking type | Allows driving | Allows parallel blocking action |
+| Blocking type | Allows driving | Allows parallel actions |
 | --- | --- | --- |
 | `NONE` | yes | yes |
 | `SINGLE` | yes | no |
-| `SOFT` | no | no |
+| `SOFT` | no | yes |
 | `HARD` | no | no |
 
-`NONE` actions remain available for parallel execution. At most one active
-blocking action may run. `SOFT` and `HARD` block `set_driving(true)`, while
-`SINGLE` permits driving.
+Order actions retain their owning node/edge release state. Actions attached
+to unreleased nodes or edges are admitted as historical `WAITING` entries, as
+required for `state.actionStates`, but never appear in `ready_actions` and
+cannot enter `INITIALIZING`, `RUNNING` or retry until a later order update
+releases their node or edge. Removed unreleased horizon actions are pruned on
+order update.
+
+Blocking follows the VDA 5050 semantics:
+
+- `NONE` and `SOFT` actions may run in parallel with other `NONE`/`SOFT`
+  actions;
+- `SINGLE` and `HARD` actions may start only when no other action is active;
+- while `NONE` or `SOFT` is active, `SINGLE` and `HARD` are not ready;
+- while `SINGLE` or `HARD` is active, no other action is ready;
+- `SOFT` and `HARD` require `set_driving(false)` before starting, and block
+  `set_driving(true)` while active; `NONE` and `SINGLE` permit driving.
+
+This means a `HARD` action can never start while a `NONE` action is
+`INITIALIZING`, `RUNNING` or `PAUSED`.
 
 The runtime tracks `Waiting`, `Initializing`, `Running`, `Paused`, `Finished`,
 `Failed` and `Retriable`. Failures retain a result code and description.
@@ -299,7 +315,8 @@ connection, order, action execution, telemetry, response grant, zone
 activation, visualization and completion. It replays the captured journal
 twice and verifies that both snapshots are identical.
 
-The stage 16 hardening suite brings the total to 337 MoonBit tests. It covers:
+The stage 16 hardening and scheduling regressions bring the total to 341
+MoonBit tests. It covers:
 
 - all common header fields on all eight topics;
 - required topic fields and invalid value types;
@@ -307,6 +324,8 @@ The stage 16 hardening suite brings the total to 337 MoonBit tests. It covers:
 - order, action, state, zone, response and visualization domain invariants;
 - canonical CLI idempotence for all eight topics;
 - topic parsing, timestamp boundaries, uint32 header boundaries and enums.
+- unreleased node/edge action gating, order-update release synchronization and
+  the complete `NONE`/`SINGLE`/`SOFT`/`HARD` start/parallel/driving matrix.
 
 ## Deliberately out of scope
 

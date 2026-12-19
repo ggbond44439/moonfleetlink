@@ -74,7 +74,11 @@ MoonBit API 中。
 
 - `ActionRuntime` 与动作容量、唯一 ID 管理；
 - `NONE`、`SINGLE`、`SOFT`、`HARD` 阻塞策略；
-- 驾驶、动作互斥和可启动动作计划；
+- 未释放节点/边动作保持 `WAITING`，不会进入 `ready_actions`，也不能被启动；
+- 订单更新释放 horizon 动作、同步释放状态并移除已撤销的未释放动作；
+- `NONE` 与 `SOFT` 可并行，`SINGLE` 与 `HARD` 必须等待所有活动动作结束；
+- `NONE` 动作运行期间拒绝启动 `SINGLE`/`HARD` 动作；
+- 驾驶、动作互斥和仅包含当前合法动作的可启动计划；
 - `WAITING`、`INITIALIZING`、`RUNNING`、`PAUSED`、`FINISHED`、
   `FAILED`、`RETRIABLE` 全状态流；
 - 暂停、恢复、完成、失败、重试和跳过重试；
@@ -198,7 +202,7 @@ MoonBit API 中。
 - 日志容量预检，避免在日志溢出时提前修改运行时状态；
 - `reference_delivery_scenario()` 端到端交付场景，覆盖全部协议闭环；
 - 场景结束后自动执行两次日志回放并验证快照完全一致；
-- 337 项 MoonBit 测试，覆盖公共 Header、必填字段、领域约束、规范化、
+- 337 项 MoonBit 测试（后续调度回归扩展至 341 项），覆盖公共 Header、必填字段、领域约束、规范化、
   Topic、时间戳、Header ID 和枚举边界；
 - 发布、迁移和厂商互操作文档；
 - `two_sided_simulator` 示例。
@@ -325,7 +329,7 @@ MoonFleetLink 不实现 MQTT Broker、路径规划、VRP、冲突搜索或机器
 
 ## 测试
 
-当前共 337 项 MoonBit 测试，并在 Wasm、Wasm-GC、JavaScript 后端保持一致。
+当前共 341 项 MoonBit 测试，并在 Wasm、Wasm-GC、JavaScript 后端保持一致。
 
 ```text
 moon fmt --check

@@ -29,13 +29,29 @@ fn status_name(value : @moonfleetlink.ActionStatus) -> String {
 ///|
 fn main {
   let runtime = @moonfleetlink.ActionRuntime::new(8).unwrap()
-  ignore(runtime.admit(action("pick-1", @moonfleetlink.BlockingType::Hard)))
+  ignore(
+    runtime.admit_order_action(
+      action("pick-1", @moonfleetlink.BlockingType::Hard),
+      false,
+      "demo-order",
+    ),
+  )
   ignore(
     runtime.admit(
       action("pause-signal", @moonfleetlink.BlockingType::NoBlocking),
     ),
   )
-  println("ready=\{runtime.ready_actions().join(",")}")
+  println("initial_ready=\{runtime.ready_actions().join(",")}")
+  ignore(runtime.begin("pause-signal"))
+  let hard_blocked_by_none = match runtime.begin("pick-1") {
+    Ok(_) => false
+    Err(_) => true
+  }
+  ignore(runtime.finish("pause-signal"))
+  ignore(runtime.release("pick-1"))
+  println(
+    "released_ready=\{runtime.ready_actions().join(",")} hard_blocked_by_none=\{hard_blocked_by_none}",
+  )
   ignore(runtime.begin("pick-1"))
   ignore(runtime.mark_running("pick-1"))
   ignore(runtime.fail("pick-1", true, "station busy"))
