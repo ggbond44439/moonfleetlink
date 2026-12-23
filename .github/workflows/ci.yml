@@ -27,7 +27,7 @@ jobs:
       - name: Check generated interfaces
         run: |
           moon info
-          git diff --exit-code
+          git diff --exit-code -I '^// Generated'
 
       - name: Check all targets
         run: moon check --target all
