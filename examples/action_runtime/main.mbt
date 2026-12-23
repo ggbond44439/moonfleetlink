@@ -30,28 +30,32 @@ fn status_name(value : @moonfleetlink.ActionStatus) -> String {
 fn main {
   let runtime = @moonfleetlink.ActionRuntime::new(8).unwrap()
   ignore(
-    runtime.admit_order_action(
+    runtime.admit_grouped_order_action(
       action("pick-1", @moonfleetlink.BlockingType::Hard),
       false,
       "demo-order",
+      "demo-order/node/0",
+      0,
     ),
   )
   ignore(
-    runtime.admit(
-      action("pause-signal", @moonfleetlink.BlockingType::NoBlocking),
+    runtime.admit_grouped_order_action(
+      action("notify-after", @moonfleetlink.BlockingType::NoBlocking),
+      false,
+      "demo-order",
+      "demo-order/node/0",
+      1,
     ),
   )
   println("initial_ready=\{runtime.ready_actions().join(",")}")
-  ignore(runtime.begin("pause-signal"))
-  let hard_blocked_by_none = match runtime.begin("pick-1") {
+  ignore(runtime.release("pick-1"))
+  ignore(runtime.release("notify-after"))
+  println("released_ready=\{runtime.ready_actions().join(",")}")
+  let later_none_blocked = match runtime.begin("notify-after") {
     Ok(_) => false
     Err(_) => true
   }
-  ignore(runtime.finish("pause-signal"))
-  ignore(runtime.release("pick-1"))
-  println(
-    "released_ready=\{runtime.ready_actions().join(",")} hard_blocked_by_none=\{hard_blocked_by_none}",
-  )
+  println("later_none_blocked=\{later_none_blocked}")
   ignore(runtime.begin("pick-1"))
   ignore(runtime.mark_running("pick-1"))
   ignore(runtime.fail("pick-1", true, "station busy"))
@@ -64,6 +68,6 @@ fn main {
   }
   ignore(runtime.finish("pick-1"))
   println(
-    "finished_status=\{status_name(runtime.status("pick-1").unwrap())} driving_blocked=\{driving_blocked} tracked=\{runtime.tracked_count()}",
+    "finished_status=\{status_name(runtime.status("pick-1").unwrap())} driving_blocked=\{driving_blocked} next_ready=\{runtime.ready_actions().join(",")}",
   )
 }

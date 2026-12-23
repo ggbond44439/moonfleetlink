@@ -46,7 +46,9 @@ pub(all) struct ActionExecution {
   action : VdaAction
   mut status : ActionStatus
   mut released : Bool
-  order_id : String?
+  mut order_id : String?
+  mut group_id : String?
+  mut position : Int32
   mut result_description : String?
   mut result_code : String?
 }
@@ -180,6 +182,10 @@ fn can_start(
   if !entry.released {
     return Err(ActionNotReleased(action.action_id))
   }
+  match group_sequence_blocker(runtime.entries, entry) {
+    Some(blocker) => return Err(ActionBlocked(blocker.action.action_id))
+    None => ()
+  }
   match action.blocking_type {
     NoBlocking | Soft =>
       match active_parallel_blocker(runtime.entries) {
@@ -204,11 +210,40 @@ fn can_start(
 }
 
 ///|
+fn group_sequence_blocker(
+  entries : Array[ActionExecution],
+  entry : ActionExecution,
+) -> ActionExecution? {
+  let group_id = match entry.group_id {
+    Some(group_id) => group_id
+    None => return None
+  }
+  for candidate in entries {
+    if candidate.group_id == Some(group_id) &&
+      candidate.action.action_id != entry.action.action_id &&
+      candidate.position < entry.position &&
+      !candidate.status.is_terminal() {
+      match entry.action.blocking_type {
+        Single | Hard => return Some(candidate)
+        NoBlocking | Soft =>
+          if candidate.action.blocking_type == Single ||
+            candidate.action.blocking_type == Hard {
+            return Some(candidate)
+          }
+      }
+    }
+  }
+  None
+}
+
+///|
 fn admit_execution(
   runtime : ActionRuntime,
   action : VdaAction,
   released : Bool,
   order_id : String?,
+  group_id : String?,
+  position : Int32,
 ) -> Result[Unit, ActionRuntimeError] {
   if action_index(runtime.entries, action.action_id) is Some(_) {
     return Err(DuplicateAction(action.action_id))
@@ -221,6 +256,8 @@ fn admit_execution(
     status: Waiting,
     released,
     order_id,
+    group_id,
+    position,
     result_description: None,
     result_code: None,
   })
@@ -232,7 +269,7 @@ pub fn ActionRuntime::admit(
   self : ActionRuntime,
   action : VdaAction,
 ) -> Result[Unit, ActionRuntimeError] {
-  admit_execution(self, action, true, None)
+  admit_execution(self, action, true, None, None, 0)
 }
 
 ///|
@@ -245,7 +282,74 @@ pub fn ActionRuntime::admit_order_action(
   released : Bool,
   order_id : String,
 ) -> Result[Unit, ActionRuntimeError] {
-  admit_execution(self, action, released, Some(order_id))
+  let group_id = "\{order_id}/manual"
+  let mut position = 0
+  for entry in self.entries {
+    if entry.group_id == Some(group_id) && entry.position >= position {
+      position = entry.position + 1
+    }
+  }
+  admit_execution(
+    self,
+    action,
+    released,
+    Some(order_id),
+    Some(group_id),
+    position,
+  )
+}
+
+///|
+/// Admits an order action at an explicit node/edge group and array position.
+/// The position enforces VDA 5050 action ordering within the same node or edge.
+pub fn ActionRuntime::admit_grouped_order_action(
+  self : ActionRuntime,
+  action : VdaAction,
+  released : Bool,
+  order_id : String,
+  group_id : String,
+  position : Int32,
+) -> Result[Unit, ActionRuntimeError] {
+  admit_execution(
+    self,
+    action,
+    released,
+    Some(order_id),
+    Some(group_id),
+    position,
+  )
+}
+
+///|
+/// Updates an already admitted order action during an order update while
+/// preserving its execution state. Base actions cannot move groups; horizon
+/// actions may be released or reordered.
+pub fn ActionRuntime::sync_order_action(
+  self : ActionRuntime,
+  action_id : String,
+  released : Bool,
+  order_id : String,
+  group_id : String,
+  position : Int32,
+) -> Result[Unit, ActionRuntimeError] {
+  let index = match action_index(self.entries, action_id) {
+    Some(index) => index
+    None => return Err(ActionNotFound(action_id))
+  }
+  let entry = self.entries[index]
+  if entry.order_id == Some(order_id) &&
+    entry.status == Waiting &&
+    !entry.released {
+    self.entries[index] = {
+      ..entry,
+      released,
+      group_id: Some(group_id),
+      position,
+    }
+  } else if released {
+    self.entries[index] = { ..entry, released: true, }
+  }
+  Ok(())
 }
 
 ///|

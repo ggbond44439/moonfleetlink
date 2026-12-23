@@ -75,6 +75,14 @@ fn runtime_release_update_order() -> @moonfleetlink.VdaOrder raise {
 }
 
 ///|
+fn runtime_ordered_node_order() -> @moonfleetlink.VdaOrder raise {
+  runtime_order(
+    "KIT", "order-ordered", 0, "{\"nodeId\":\"n0\",\"sequenceId\":0,\"released\":true,\"actions\":[{\"actionType\":\"pick\",\"actionId\":\"hard-first\",\"blockingType\":\"HARD\"},{\"actionType\":\"notify\",\"actionId\":\"none-after\",\"blockingType\":\"NONE\"}]}",
+    "",
+  )
+}
+
+///|
 test "sans-IO runtime integrates connection orders updates and cancellation" {
   let runtime = runtime()
   assert_eq(
@@ -110,6 +118,27 @@ test "sans-IO runtime integrates connection orders updates and cancellation" {
     runtime.orders.state(),
     @moonfleetlink.OrderLifecycleState::Canceled,
   )
+}
+
+///|
+test "runtime preserves same-node action order around HARD barriers" {
+  let runtime = runtime()
+  let accepted = runtime.submit_order(runtime_ordered_node_order()).unwrap()
+  assert_eq(accepted.admitted_actions, ["hard-first", "none-after"])
+  assert_eq(accepted.ready_actions, ["hard-first"])
+  assert_eq(
+    runtime.begin_action("none-after"),
+    Err(
+      @moonfleetlink.RuntimeError::InvalidAction(
+        @moonfleetlink.ActionRuntimeError::ActionBlocked("hard-first"),
+      ),
+    ),
+  )
+  assert_eq(runtime.begin_action("hard-first"), Ok(()))
+  assert_eq(runtime.ready_actions(), [])
+  assert_eq(runtime.finish_action("hard-first"), Ok(()))
+  assert_eq(runtime.ready_actions(), ["none-after"])
+  assert_eq(runtime.begin_action("none-after"), Ok(()))
 }
 
 ///|

@@ -1,7 +1,7 @@
 # Release checklist
 
 MoonFleetLink publishes every completed roadmap stage as its own MoonCakes
-version and GitHub commit. The current release is `0.16.1`.
+version and GitHub commit. The current release is `0.16.2`.
 
 ## Version policy
 
@@ -28,7 +28,7 @@ moon package --list
 ```
 
 Run every example listed in `README.mbt.md`. The suite must remain at or above
-300 tests; this release contains 341.
+300 tests; this release contains 345.
 
 ## Conformance smoke checks
 

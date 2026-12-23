@@ -181,6 +181,159 @@ test "unreleased order actions remain waiting until explicitly released" {
 }
 
 ///|
+test "HARD action blocks a following NONE action in the same group" {
+  let runtime = @moonfleetlink.ActionRuntime::new(8).unwrap()
+  ignore(
+    runtime.admit_grouped_order_action(
+      runtime_action("hard-first", @moonfleetlink.BlockingType::Hard, false),
+      true,
+      "order-1",
+      "order-1/node/0",
+      0,
+    ),
+  )
+  ignore(
+    runtime.admit_grouped_order_action(
+      runtime_action(
+        "none-after",
+        @moonfleetlink.BlockingType::NoBlocking,
+        false,
+      ),
+      true,
+      "order-1",
+      "order-1/node/0",
+      1,
+    ),
+  )
+  assert_eq(runtime.ready_actions(), ["hard-first"])
+  assert_eq(
+    runtime.begin("none-after"),
+    Err(@moonfleetlink.ActionRuntimeError::ActionBlocked("hard-first")),
+  )
+  assert_eq(
+    runtime.mark_running("none-after"),
+    Err(@moonfleetlink.ActionRuntimeError::ActionBlocked("hard-first")),
+  )
+  assert_eq(runtime.begin("hard-first"), Ok(()))
+  assert_eq(runtime.ready_actions(), [])
+  assert_eq(runtime.finish("hard-first"), Ok(()))
+  assert_eq(runtime.ready_actions(), ["none-after"])
+  assert_eq(runtime.begin("none-after"), Ok(()))
+}
+
+///|
+test "SINGLE and HARD actions wait for every preceding group action" {
+  let runtime = @moonfleetlink.ActionRuntime::new(8).unwrap()
+  ignore(
+    runtime.admit_grouped_order_action(
+      runtime_action(
+        "none-first",
+        @moonfleetlink.BlockingType::NoBlocking,
+        false,
+      ),
+      true,
+      "order-2",
+      "order-2/node/0",
+      0,
+    ),
+  )
+  ignore(
+    runtime.admit_grouped_order_action(
+      runtime_action("hard-second", @moonfleetlink.BlockingType::Hard, false),
+      true,
+      "order-2",
+      "order-2/node/0",
+      1,
+    ),
+  )
+  ignore(
+    runtime.admit_grouped_order_action(
+      runtime_action(
+        "none-third",
+        @moonfleetlink.BlockingType::NoBlocking,
+        false,
+      ),
+      true,
+      "order-2",
+      "order-2/node/0",
+      2,
+    ),
+  )
+  assert_eq(runtime.ready_actions(), ["none-first"])
+  assert_eq(
+    runtime.begin("hard-second"),
+    Err(@moonfleetlink.ActionRuntimeError::ActionBlocked("none-first")),
+  )
+  assert_eq(
+    runtime.begin("none-third"),
+    Err(@moonfleetlink.ActionRuntimeError::ActionBlocked("hard-second")),
+  )
+  assert_eq(runtime.begin("none-first"), Ok(()))
+  assert_eq(runtime.finish("none-first"), Ok(()))
+  assert_eq(runtime.ready_actions(), ["hard-second"])
+  assert_eq(runtime.begin("hard-second"), Ok(()))
+  assert_eq(runtime.finish("hard-second"), Ok(()))
+  assert_eq(runtime.ready_actions(), ["none-third"])
+}
+
+///|
+test "parallel NONE and SOFT actions stop at a following group barrier" {
+  let runtime = @moonfleetlink.ActionRuntime::new(8).unwrap()
+  ignore(
+    runtime.admit_grouped_order_action(
+      runtime_action("none-a", @moonfleetlink.BlockingType::NoBlocking, false),
+      true,
+      "order-3",
+      "order-3/edge/1",
+      0,
+    ),
+  )
+  ignore(
+    runtime.admit_grouped_order_action(
+      runtime_action("soft-b", @moonfleetlink.BlockingType::Soft, false),
+      true,
+      "order-3",
+      "order-3/edge/1",
+      1,
+    ),
+  )
+  ignore(
+    runtime.admit_grouped_order_action(
+      runtime_action("hard-barrier", @moonfleetlink.BlockingType::Hard, false),
+      true,
+      "order-3",
+      "order-3/edge/1",
+      2,
+    ),
+  )
+  ignore(
+    runtime.admit_grouped_order_action(
+      runtime_action(
+        "none-tail",
+        @moonfleetlink.BlockingType::NoBlocking,
+        false,
+      ),
+      true,
+      "order-3",
+      "order-3/edge/1",
+      3,
+    ),
+  )
+  assert_eq(runtime.ready_actions(), ["none-a", "soft-b"])
+  assert_eq(runtime.begin("none-a"), Ok(()))
+  assert_eq(runtime.begin("soft-b"), Ok(()))
+  assert_eq(runtime.ready_actions(), [])
+  assert_eq(runtime.finish("none-a"), Ok(()))
+  assert_eq(runtime.ready_actions(), [])
+  assert_eq(runtime.finish("soft-b"), Ok(()))
+  assert_eq(runtime.ready_actions(), ["hard-barrier"])
+  assert_eq(
+    runtime.begin("none-tail"),
+    Err(@moonfleetlink.ActionRuntimeError::ActionBlocked("hard-barrier")),
+  )
+}
+
+///|
 test "active SOFT and HARD actions block driving while NONE may still start" {
   let runtime = @moonfleetlink.ActionRuntime::new(8).unwrap()
   ignore(

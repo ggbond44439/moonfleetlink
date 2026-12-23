@@ -5,6 +5,17 @@ MoonBit API source-oriented while stages are added; minor releases may add
 types, fields and methods, while breaking changes are avoided unless required
 by VDA 5050 3.0.1 validation.
 
+## Upgrading from 0.16.1 to 0.16.2
+
+- Existing APIs remain source compatible.
+- `ActionExecution` now stores `group_id` and `position`; use
+  `ActionRuntime::admit_grouped_order_action` for custom node/edge schedulers.
+- `ActionRuntime::admit_order_action` remains available and assigns sequential
+  positions within one implicit group for the order.
+- Custom schedulers that intentionally started actions out of declared array
+  order must be updated; VDA 5050 requires `SINGLE`/`HARD` barriers to preserve
+  order within a node or edge.
+
 ## Upgrading from 0.16.0 to 0.16.1
 
 - Existing order and action APIs remain source compatible.

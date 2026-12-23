@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.16.2 - 2026-12-23
+
+### Fixed
+
+- Order actions now retain their owning node/edge action group and array
+  position so scheduling follows the VDA 5050 `actions` array order.
+- `SINGLE` and `HARD` actions act as sequence barriers: actions after an
+  unfinished barrier cannot be listed as ready or started.
+- `SINGLE` and `HARD` actions wait until every preceding action in the same
+  node/edge group reaches `FINISHED` or `FAILED`.
+- `NONE` and `SOFT` actions may still run in parallel within the same group
+  until a `SINGLE`/`HARD` barrier is encountered.
+- Order updates synchronize group and position metadata for retained horizon
+  actions while preserving active base execution state.
+- Added direct regression tests for `[HARD, NONE]`, `[NONE, HARD, NONE]` and
+  parallel `[NONE, SOFT, HARD, NONE]` action sequences.
+
 ## 0.16.1 - 2026-12-19
 
 ### Fixed

@@ -125,6 +125,8 @@ pub fn VdaRuntime::process_connection(
 struct RuntimeOrderAction {
   action : VdaAction
   released : Bool
+  group_id : String
+  position : Int32
 }
 
 ///|
@@ -134,13 +136,25 @@ fn collect_order_actions(order : VdaOrder) -> Array[RuntimeOrderAction] {
   let edge_count = order.edges.length()
   for index in 0..<node_count {
     let node = order.nodes[index]
-    for action in node.actions {
-      actions.push({ action, released: node.released, })
+    let node_group = "\{order.order_id}/node/\{node.sequence_id}"
+    for action_index in 0..<node.actions.length() {
+      actions.push({
+        action: node.actions[action_index],
+        released: node.released,
+        group_id: node_group,
+        position: action_index,
+      })
     }
     if index < edge_count {
       let edge = order.edges[index]
-      for action in edge.actions {
-        actions.push({ action, released: edge.released, })
+      let edge_group = "\{order.order_id}/edge/\{edge.sequence_id}"
+      for action_index in 0..<edge.actions.length() {
+        actions.push({
+          action: edge.actions[action_index],
+          released: edge.released,
+          group_id: edge_group,
+          position: action_index,
+        })
       }
     }
   }
@@ -203,16 +217,29 @@ pub fn VdaRuntime::submit_order(
     let action_id = binding.action.action_id
     if self.actions.status(action_id) is None {
       match
-        self.actions.admit_order_action(
+        self.actions.admit_grouped_order_action(
           binding.action,
           binding.released,
           order.order_id,
+          binding.group_id,
+          binding.position,
         ) {
         Ok(_) => admitted.push(action_id)
         Err(error) => return Err(InvalidAction(error))
       }
-    } else if binding.released {
-      match self.actions.release(action_id) {
+    }
+  }
+  for binding in order_actions {
+    let action_id = binding.action.action_id
+    if self.actions.status(action_id) is Some(_) {
+      match
+        self.actions.sync_order_action(
+          action_id,
+          binding.released,
+          order.order_id,
+          binding.group_id,
+          binding.position,
+        ) {
         Ok(_) => ()
         Err(error) => return Err(InvalidAction(error))
       }

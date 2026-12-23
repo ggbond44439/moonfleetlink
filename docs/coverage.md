@@ -124,6 +124,23 @@ Blocking follows the VDA 5050 semantics:
 This means a `HARD` action can never start while a `NONE` action is
 `INITIALIZING`, `RUNNING` or `PAUSED`.
 
+Order actions also retain a group identifier (`orderId` plus node or edge
+`sequenceId`) and their index in that node/edge `actions` array. Scheduling
+follows the declared order:
+
+- `NONE` and `SOFT` actions before a barrier may run as a parallel group;
+- a `SINGLE` or `HARD` action waits until every preceding action in the same
+  group is `FINISHED` or `FAILED`;
+- while that `SINGLE`/`HARD` barrier is `WAITING`, `INITIALIZING`, `RUNNING`,
+  `PAUSED` or `RETRIABLE`, every action after it in the group is blocked;
+- therefore a `NONE` action after a `HARD` action is never ready and cannot be
+  started until the `HARD` action finishes or fails;
+- once the barrier becomes terminal, subsequent `NONE`/`SOFT` actions can enter
+  the next parallel group.
+
+Order updates synchronize release state, group and position for retained
+horizon actions without mutating the execution state of active base actions.
+
 The runtime tracks `Waiting`, `Initializing`, `Running`, `Paused`, `Finished`,
 `Failed` and `Retriable`. Failures retain a result code and description.
 Actions marked `retriable` may enter `Retriable` and be retried or skipped.
@@ -315,7 +332,7 @@ connection, order, action execution, telemetry, response grant, zone
 activation, visualization and completion. It replays the captured journal
 twice and verifies that both snapshots are identical.
 
-The stage 16 hardening and scheduling regressions bring the total to 341
+The stage 16 hardening and scheduling regressions bring the total to 345
 MoonBit tests. It covers:
 
 - all common header fields on all eight topics;
@@ -326,6 +343,8 @@ MoonBit tests. It covers:
 - topic parsing, timestamp boundaries, uint32 header boundaries and enums.
 - unreleased node/edge action gating, order-update release synchronization and
   the complete `NONE`/`SINGLE`/`SOFT`/`HARD` start/parallel/driving matrix.
+- same-node and same-edge action ordering, including `[HARD, NONE]`,
+  `[NONE, HARD, NONE]` and parallel `[NONE, SOFT, HARD, NONE]` groups.
 
 ## Deliberately out of scope
 

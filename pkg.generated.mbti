@@ -35,7 +35,9 @@ pub(all) struct ActionExecution {
   action : VdaAction
   mut status : ActionStatus
   mut released : Bool
-  order_id : String?
+  mut order_id : String?
+  mut group_id : String?
+  mut position : Int32
   mut result_description : String?
   mut result_code : String?
 }
@@ -64,6 +66,7 @@ pub(all) struct ActionRuntime {
   mut entries : Array[ActionExecution]
 }
 pub fn ActionRuntime::admit(Self, VdaAction) -> Result[Unit, ActionRuntimeError]
+pub fn ActionRuntime::admit_grouped_order_action(Self, VdaAction, Bool, String, String, Int32) -> Result[Unit, ActionRuntimeError]
 pub fn ActionRuntime::admit_order_action(Self, VdaAction, Bool, String) -> Result[Unit, ActionRuntimeError]
 pub fn ActionRuntime::begin(Self, String) -> Result[Unit, ActionRuntimeError]
 pub fn ActionRuntime::cancel_all(Self) -> Array[String]
@@ -83,6 +86,7 @@ pub fn ActionRuntime::retry(Self, String) -> Result[Unit, ActionRuntimeError]
 pub fn ActionRuntime::set_driving(Self, Bool) -> Result[Unit, ActionRuntimeError]
 pub fn ActionRuntime::skip_retry(Self, String) -> Result[Unit, ActionRuntimeError]
 pub fn ActionRuntime::status(Self, String) -> ActionStatus?
+pub fn ActionRuntime::sync_order_action(Self, String, Bool, String, String, Int32) -> Result[Unit, ActionRuntimeError]
 pub fn ActionRuntime::tracked_count(Self) -> Int32
 pub fn ActionRuntime::unreleased_order_action_count(Self, String, Array[String]) -> Int32
 

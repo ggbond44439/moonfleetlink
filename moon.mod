@@ -11,7 +11,7 @@
 
 name = "ggbond44439/moonfleetlink"
 
-version = "0.16.1"
+version = "0.16.2"
 
 readme = "README.mbt.md"
 
